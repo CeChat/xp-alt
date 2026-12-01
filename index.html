@@ -2522,25 +2522,34 @@
         }).join('');
       }
 
-      function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight) {
-        const chars = text.split('');
+      function wrapTextLines(ctx, text, maxWidth) {
+        const chars = String(text || '').split('');
+        const lines = [];
         let line = '';
-        let curY = y;
         for (let i = 0; i < chars.length; i++) {
-          const testLine = line + chars[i];
-          if (ctx.measureText(testLine).width > maxWidth && i > 0) {
-            ctx.fillText(line, x, curY);
-            line = chars[i];
-            curY += lineHeight;
+          const ch = chars[i];
+          if (ch === '\n') {
+            lines.push(line);
+            line = '';
+            continue;
+          }
+          const testLine = line + ch;
+          if (ctx.measureText(testLine).width > maxWidth && line.length > 0) {
+            lines.push(line);
+            line = ch;
           } else {
             line = testLine;
           }
         }
-        if (line) {
-          ctx.fillText(line, x, curY);
-          curY += lineHeight;
+        if (line) lines.push(line);
+        return lines.length ? lines : [''];
+      }
+
+      function drawLines(ctx, lines, x, y, lineHeight) {
+        for (let i = 0; i < lines.length; i++) {
+          ctx.fillText(lines[i], x, y + i * lineHeight);
         }
-        return curY;
+        return y + lines.length * lineHeight;
       }
 
       function downloadShareCard() {
@@ -2548,104 +2557,246 @@
         if (!res) return;
         const canvas = el.shareCanvas;
         const ctx = canvas.getContext('2d');
-        const W = canvas.width;
-        const H = canvas.height;
+        const isNight = document.body.getAttribute('data-mode') === 'night';
 
-        // Antiphon archival wall & sheet
-        ctx.fillStyle = '#EDEAE0';
+        const P = isNight ? {
+          wall: '#070706',
+          panel: '#110F0C',
+          panel2: '#17140F',
+          ink: '#F2EDE3',
+          ink2: '#CFC7B8',
+          muted: '#9A9184',
+          rule: '#2A2620',
+          rule2: '#3A342C',
+          ruleStrong: '#4A4338',
+          seal: '#D2764F',
+          sealText: '#110F0C',
+          inkText: '#110F0C',
+          warn: '#D29A64',
+          radarFill: 'rgba(210, 118, 79, 0.24)'
+        } : {
+          wall: '#EDEAE0',
+          panel: '#F8F6EF',
+          panel2: '#EEEAE0',
+          ink: '#15140F',
+          ink2: '#3D3931',
+          muted: '#726C5E',
+          rule: '#DAD3C2',
+          rule2: '#C4BBA6',
+          ruleStrong: '#15140F',
+          seal: '#9C3A24',
+          sealText: '#F8F6EF',
+          inkText: '#F8F6EF',
+          warn: '#A2673A',
+          radarFill: 'rgba(156, 58, 36, 0.20)'
+        };
+
+        const W = 900;
+        const OUTER = 36;
+        const PAD_X = 72;
+        const CONTENT_W = W - PAD_X * 2; // 756
+        const SANS = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+        const SERIF = 'Georgia, "Songti SC", "Noto Serif SC", "PingFang SC", serif';
+        const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, "PingFang SC", monospace';
+
+        // ---------- PASS 1: Measure dynamic heights so nothing can ever overflow ----------
+        canvas.width = W;
+        canvas.height = 1600;
+        ctx.textBaseline = 'alphabetic';
+
+        // Pills dynamic layout
+        const pills = [
+          { text: res.speedBadge, bg: P.seal, fg: P.sealText, border: null },
+          { text: res.ageBadge, bg: P.ink, fg: P.inkText, border: null },
+          { text: res.tierBadge, bg: P.panel2, fg: P.ink, border: P.rule2 }
+        ];
+        ctx.font = 'bold 19px ' + MONO;
+        const pillH = 38;
+        const pillGap = 12;
+        const pillRows = [[]];
+        let rowW = 0;
+        pills.forEach(function (pl) {
+          const pw = Math.ceil(ctx.measureText(pl.text).width) + 32;
+          const item = { text: pl.text, bg: pl.bg, fg: pl.fg, border: pl.border, w: pw };
+          if (rowW > 0 && rowW + pillGap + pw > CONTENT_W) {
+            pillRows.push([item]);
+            rowW = pw;
+          } else {
+            pillRows[pillRows.length - 1].push(item);
+            rowW += (rowW > 0 ? pillGap : 0) + pw;
+          }
+        });
+        const pillsBlockH = pillRows.length * pillH + (pillRows.length - 1) * 10;
+
+        // Title & axis subtitle
+        ctx.font = 'bold 52px ' + SERIF;
+        const titleLines = wrapTextLines(ctx, res.primary.name, CONTENT_W);
+        ctx.font = 'bold 20px ' + MONO;
+        const axisLines = wrapTextLines(ctx, res.primary.axisLabel + ' · ' + res.primary.short, CONTENT_W);
+
+        // Quote block
+        ctx.font = '23px ' + SERIF;
+        const quoteLines = wrapTextLines(ctx, res.primary.quote, CONTENT_W - 28);
+        const quoteLineH = 36;
+        const quoteBlockH = Math.max(48, quoteLines.length * quoteLineH + 12);
+
+        // Anomaly box
+        ctx.font = 'bold 17px ' + MONO;
+        const anomalyTitleLines = wrapTextLines(ctx, res.anomalyTitle, CONTENT_W - 44);
+        ctx.font = '20px ' + SANS;
+        const anomalyLines = wrapTextLines(ctx, res.anomalyText, CONTENT_W - 44);
+        const anomalyLineH = 32;
+        const anomalyBoxH = 22 + anomalyTitleLines.length * 26 + 10 + anomalyLines.length * anomalyLineH + 18;
+
+        // Radar section fixed generous height
+        const radarSectionH = 320;
+
+        // Specimen rows (all wrapped!)
+        ctx.font = '20px ' + SANS;
+        const specItems = [
+          { label: '副原型倾向', text: res.secondary.name + '（' + res.secondary.short + '）', color: P.ink },
+          { label: '冲浪世代', text: res.eraName, color: P.ink },
+          { label: '精神工龄', text: res.fatigueDesc, color: P.ink2 },
+          { label: '挑刺雷达', text: res.nitpickDesc, color: P.ink2 },
+          { label: '高敏开关', text: res.triggers.slice(0, 4).join(' / '), color: P.ink },
+          { label: '绝对排雷', text: res.disgusts.slice(0, 4).join(' / '), color: P.warn }
+        ];
+        const specLabelW = 122;
+        const specValMaxW = CONTENT_W - specLabelW;
+        const specLineH = 30;
+        let specTotalH = 0;
+        specItems.forEach(function (it) {
+          it.lines = wrapTextLines(ctx, it.text, specValMaxW);
+          it.h = Math.max(specLineH, it.lines.length * specLineH) + 12;
+          specTotalH += it.h;
+        });
+
+        // Compute exact total height
+        let calcY = OUTER + 74; // masthead bottom rule
+        calcY += 26 + pillsBlockH;
+        calcY += 28 + titleLines.length * 62;
+        calcY += 8 + axisLines.length * 28;
+        calcY += 20 + quoteBlockH;
+        calcY += 24 + anomalyBoxH;
+        calcY += 28 + radarSectionH;
+        calcY += 20 + 42 + specTotalH; // specimen header + rows
+        calcY += 44; // colophon + bottom padding
+        const H = Math.max(1220, calcY + OUTER);
+
+        // ---------- PASS 2: Resize canvas & render with 2x crisp DPI ----------
+        const DPR = 2;
+        canvas.width = W * DPR;
+        canvas.height = H * DPR;
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        ctx.textBaseline = 'alphabetic';
+
+        // Background archival wall & paper sheet
+        ctx.fillStyle = P.wall;
         ctx.fillRect(0, 0, W, H);
 
-        ctx.fillStyle = '#F8F6EF';
-        ctx.fillRect(36, 36, W - 72, H - 72);
-        ctx.strokeStyle = '#DAD3C2';
+        ctx.fillStyle = P.panel;
+        ctx.fillRect(OUTER, OUTER, W - OUTER * 2, H - OUTER * 2);
+        ctx.strokeStyle = P.rule;
         ctx.lineWidth = 2;
-        ctx.strokeRect(36, 36, W - 72, H - 72);
+        ctx.strokeRect(OUTER, OUTER, W - OUTER * 2, H - OUTER * 2);
 
-        // Top hard rule & masthead
-        ctx.fillStyle = '#15140F';
-        ctx.fillRect(72, 108, W - 144, 3);
-
-        // Concentric sigil on canvas
-        ctx.strokeStyle = '#9C3A24';
+        // Masthead
+        let y = OUTER + 74;
+        ctx.strokeStyle = P.seal;
         ctx.lineWidth = 2;
         [18, 11, 5].forEach(function (rad, i) {
           ctx.globalAlpha = [0.35, 0.65, 0.95][i];
           ctx.beginPath();
-          ctx.arc(92, 74, rad, 0, Math.PI * 2);
+          ctx.arc(92, OUTER + 38, rad, 0, Math.PI * 2);
           ctx.stroke();
         });
         ctx.globalAlpha = 1;
-        ctx.fillStyle = '#9C3A24';
+        ctx.fillStyle = P.seal;
         ctx.beginPath();
-        ctx.arc(92, 74, 2.5, 0, Math.PI * 2);
+        ctx.arc(92, OUTER + 38, 2.5, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.fillStyle = '#726C5E';
-        ctx.font = 'bold 17px monospace';
-        ctx.fillText('ANTIPHON FIELD DOSSIER // XP ARCHIVE', 124, 80);
+        ctx.fillStyle = P.muted;
+        ctx.font = 'bold 16px ' + MONO;
+        ctx.fillText('ANTIPHON FIELD DOSSIER // XP ARCHIVE', 124, OUTER + 44);
 
-        // Meta pills (sharp 0 radius)
-        ctx.fillStyle = '#9C3A24';
-        ctx.fillRect(72, 134, 230, 40);
-        ctx.fillStyle = '#F8F6EF';
-        ctx.font = 'bold 20px monospace';
-        ctx.fillText(res.speedBadge, 88, 161);
+        ctx.fillStyle = P.ruleStrong;
+        ctx.fillRect(PAD_X, y, CONTENT_W, 3);
 
-        ctx.fillStyle = '#15140F';
-        ctx.fillRect(316, 134, 240, 40);
-        ctx.fillStyle = '#F8F6EF';
-        ctx.fillText(res.ageBadge, 332, 161);
+        // Pills
+        y += 26;
+        ctx.font = 'bold 19px ' + MONO;
+        pillRows.forEach(function (row) {
+          let px = PAD_X;
+          row.forEach(function (pl) {
+            ctx.fillStyle = pl.bg;
+            ctx.fillRect(px, y, pl.w, pillH);
+            if (pl.border) {
+              ctx.strokeStyle = pl.border;
+              ctx.lineWidth = 1;
+              ctx.strokeRect(px, y, pl.w, pillH);
+            }
+            ctx.fillStyle = pl.fg;
+            ctx.fillText(pl.text, px + 16, y + 26);
+            px += pl.w + pillGap;
+          });
+          y += pillH + 10;
+        });
+        y -= 10;
 
-        ctx.fillStyle = '#EEEAE0';
-        ctx.fillRect(570, 134, 258, 40);
-        ctx.strokeStyle = '#C4BBA6';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(570, 134, 258, 40);
-        ctx.fillStyle = '#15140F';
-        ctx.font = 'bold 19px sans-serif';
-        ctx.fillText(res.tierBadge, 588, 161);
+        // Title
+        y += 28;
+        ctx.fillStyle = P.ink;
+        ctx.font = 'bold 52px ' + SERIF;
+        drawLines(ctx, titleLines, PAD_X, y + 48, 62);
+        y += titleLines.length * 62;
 
-        // Archetype title (serif)
-        ctx.fillStyle = '#15140F';
-        ctx.font = 'bold 56px Georgia, serif';
-        ctx.fillText(res.primary.name, 72, 252);
+        // Axis subtitle
+        y += 8;
+        ctx.fillStyle = P.seal;
+        ctx.font = 'bold 20px ' + MONO;
+        drawLines(ctx, axisLines, PAD_X, y + 20, 28);
+        y += axisLines.length * 28;
 
-        ctx.fillStyle = '#9C3A24';
-        ctx.font = 'bold 21px monospace';
-        ctx.fillText(res.primary.axisLabel + ' · ' + res.primary.short, 72, 294);
-
-        // Quote block with 3px left rule
-        ctx.fillStyle = '#15140F';
-        ctx.fillRect(72, 324, 4, 128);
-        ctx.fillStyle = '#3D3931';
-        ctx.font = '24px Georgia, serif';
-        drawWrappedText(ctx, res.primary.quote, 98, 358, W - 180, 38);
+        // Quote block
+        y += 20;
+        ctx.fillStyle = P.ruleStrong;
+        ctx.fillRect(PAD_X, y, 4, quoteBlockH);
+        ctx.fillStyle = P.ink2;
+        ctx.font = '23px ' + SERIF;
+        drawLines(ctx, quoteLines, PAD_X + 24, y + 30, quoteLineH);
+        y += quoteBlockH;
 
         // Anomaly box
-        ctx.fillStyle = '#EEEAE0';
-        ctx.fillRect(72, 482, W - 144, 166);
-        ctx.fillStyle = '#9C3A24';
-        ctx.fillRect(72, 482, 5, 166);
-        ctx.font = 'bold 18px monospace';
-        ctx.fillText(res.anomalyTitle, 96, 518);
-        ctx.fillStyle = '#15140F';
-        ctx.font = '21px sans-serif';
-        drawWrappedText(ctx, res.anomalyText, 96, 558, W - 190, 33);
+        y += 24;
+        ctx.fillStyle = P.panel2;
+        ctx.fillRect(PAD_X, y, CONTENT_W, anomalyBoxH);
+        ctx.fillStyle = P.seal;
+        ctx.fillRect(PAD_X, y, 5, anomalyBoxH);
+        ctx.font = 'bold 17px ' + MONO;
+        let ay = drawLines(ctx, anomalyTitleLines, PAD_X + 22, y + 32, 26);
+        ctx.fillStyle = P.ink;
+        ctx.font = '20px ' + SANS;
+        drawLines(ctx, anomalyLines, PAD_X + 22, ay + 12, anomalyLineH);
+        y += anomalyBoxH;
 
-        // Hard rule before 6-axis radar chart
-        ctx.fillStyle = '#15140F';
-        ctx.fillRect(72, 672, W - 144, 2);
-        ctx.fillStyle = '#726C5E';
-        ctx.font = 'bold 18px monospace';
-        ctx.fillText('01 // SIX-AXIS SOCIOLOGICAL RADAR', 72, 704);
+        // Radar section
+        y += 28;
+        ctx.fillStyle = P.ruleStrong;
+        ctx.fillRect(PAD_X, y, CONTENT_W, 2);
+        ctx.fillStyle = P.muted;
+        ctx.font = 'bold 16px ' + MONO;
+        ctx.fillText('01 // SIX-AXIS SOCIOLOGICAL RADAR · 六维 XP 雷达图', PAD_X, y + 28);
 
-        // Draw hexagonal radar on the left
-        const rcx = 262, rcy = 842, rRad = 104;
+        const rcx = 278;
+        const rcy = y + 180;
+        const rRad = 88;
         const rCount = res.radarVals.length;
         function rPt(i, rad) {
           const ang = -Math.PI / 2 + (i * 2 * Math.PI) / rCount;
           return { x: rcx + Math.cos(ang) * rad, y: rcy + Math.sin(ang) * rad, cos: Math.cos(ang), sin: Math.sin(ang) };
         }
+
         [0.25, 0.5, 0.75, 1].forEach(function (scale) {
           ctx.beginPath();
           for (let i = 0; i < rCount; i++) {
@@ -2654,7 +2805,7 @@
             else ctx.lineTo(p.x, p.y);
           }
           ctx.closePath();
-          ctx.strokeStyle = '#C4BBA6';
+          ctx.strokeStyle = P.rule2;
           ctx.lineWidth = 1.2;
           ctx.stroke();
         });
@@ -2663,7 +2814,7 @@
           ctx.beginPath();
           ctx.moveTo(rcx, rcy);
           ctx.lineTo(p.x, p.y);
-          ctx.strokeStyle = '#C4BBA6';
+          ctx.strokeStyle = P.rule2;
           ctx.lineWidth = 1;
           ctx.stroke();
         }
@@ -2674,61 +2825,71 @@
           else ctx.lineTo(p.x, p.y);
         });
         ctx.closePath();
-        ctx.fillStyle = 'rgba(156, 58, 36, 0.22)';
+        ctx.fillStyle = P.radarFill;
         ctx.fill();
-        ctx.strokeStyle = '#9C3A24';
-        ctx.lineWidth = 2.6;
+        ctx.strokeStyle = P.seal;
+        ctx.lineWidth = 2.5;
         ctx.stroke();
 
         res.radarVals.forEach(function (item, i) {
           const dp = rPt(i, rRad * (item.val / 100));
           ctx.beginPath();
-          ctx.arc(dp.x, dp.y, 4.2, 0, Math.PI * 2);
-          ctx.fillStyle = '#9C3A24';
+          ctx.arc(dp.x, dp.y, 4, 0, Math.PI * 2);
+          ctx.fillStyle = P.seal;
           ctx.fill();
 
-          const lp = rPt(i, rRad + 22);
-          ctx.fillStyle = '#15140F';
-          ctx.font = 'bold 16px sans-serif';
+          const lp = rPt(i, rRad + 18);
+          ctx.fillStyle = P.ink;
+          ctx.font = 'bold 15px ' + SANS;
           ctx.textAlign = lp.cos > 0.25 ? 'left' : (lp.cos < -0.25 ? 'right' : 'center');
-          ctx.fillText(item.label, lp.x, lp.y + (lp.sin > 0.5 ? 10 : 4));
+          const ly = lp.y + (lp.sin > 0.5 ? 14 : (lp.sin < -0.5 ? -4 : 5));
+          ctx.fillText(item.label, lp.x, ly);
         });
         ctx.textAlign = 'left';
 
-        // Numeric readout table on the right of the radar
+        // Right-side dimension readout bars (strictly inside x=504..828)
         res.radarVals.forEach(function (item, i) {
-          const y = 746 + i * 38;
-          ctx.fillStyle = '#3D3931';
-          ctx.font = 'bold 19px sans-serif';
-          ctx.fillText(item.label, 500, y);
-          ctx.fillStyle = '#DAD3C2';
-          ctx.fillRect(616, y - 12, 130, 8);
-          ctx.fillStyle = '#9C3A24';
-          ctx.fillRect(616, y - 12, Math.round(1.3 * item.val), 8);
-          ctx.fillStyle = '#15140F';
-          ctx.font = 'bold 18px monospace';
-          ctx.fillText(item.val + '%', 760, y);
+          const by = y + 84 + i * 38;
+          ctx.fillStyle = P.ink2;
+          ctx.font = 'bold 18px ' + SANS;
+          ctx.fillText(item.label, 504, by);
+          ctx.fillStyle = P.rule;
+          ctx.fillRect(614, by - 11, 134, 8);
+          ctx.fillStyle = P.seal;
+          ctx.fillRect(614, by - 11, Math.round(1.34 * item.val), 8);
+          ctx.fillStyle = P.ink;
+          ctx.font = 'bold 17px ' + MONO;
+          ctx.textAlign = 'right';
+          ctx.fillText(item.val + '%', W - PAD_X, by);
+          ctx.textAlign = 'left';
+        });
+        y += radarSectionH;
+
+        // Specimen notes section (wrapped cleanly)
+        y += 20;
+        ctx.fillStyle = P.ruleStrong;
+        ctx.fillRect(PAD_X, y, CONTENT_W, 2);
+        ctx.fillStyle = P.muted;
+        ctx.font = 'bold 16px ' + MONO;
+        ctx.fillText('02 // FIELD SPECIMEN NOTES · 田野样本档案', PAD_X, y + 28);
+        y += 46;
+
+        specItems.forEach(function (it) {
+          ctx.fillStyle = P.muted;
+          ctx.font = 'bold 18px ' + SANS;
+          ctx.fillText(it.label, PAD_X, y + 22);
+          ctx.fillStyle = it.color;
+          ctx.font = '20px ' + SANS;
+          drawLines(ctx, it.lines, PAD_X + specLabelW, y + 22, specLineH);
+          y += it.h;
+          ctx.fillStyle = P.rule;
+          ctx.fillRect(PAD_X, y - 6, CONTENT_W, 1);
         });
 
-        // Meta table
-        ctx.fillStyle = '#15140F';
-        ctx.fillRect(72, 982, W - 144, 2);
-        ctx.fillStyle = '#726C5E';
-        ctx.font = 'bold 18px monospace';
-        ctx.fillText('02 // FIELD SPECIMEN NOTES', 72, 1014);
-
-        ctx.fillStyle = '#15140F';
-        ctx.font = '21px sans-serif';
-        ctx.fillText('副原型倾向：' + res.secondary.name + '（' + res.secondary.short + '）', 72, 1056);
-        ctx.fillText('冲浪世代：' + res.eraName, 72, 1094);
-        ctx.fillText('高敏开关：' + res.triggers.slice(0, 3).join(' / '), 72, 1132);
-        ctx.fillStyle = '#A2673A';
-        ctx.fillText('绝对排雷：' + res.disgusts.slice(0, 3).join(' / '), 72, 1170);
-
         // Colophon
-        ctx.fillStyle = '#726C5E';
-        ctx.font = '16px monospace';
-        ctx.fillText('XP 田野快速归类系统 · 18–70 ADAPTIVE PROTOCOL', 72, 1218);
+        ctx.fillStyle = P.muted;
+        ctx.font = '15px ' + MONO;
+        ctx.fillText('XP 田野快速归类系统 · 18–70 ADAPTIVE PROTOCOL', PAD_X, H - OUTER - 22);
 
         try {
           const url = canvas.toDataURL('image/png');
@@ -2738,7 +2899,7 @@
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
-          showToast('归档风晒图卡已保存为 PNG');
+          showToast('高清归档晒图卡已保存为 PNG');
         } catch (err) {
           showToast('保存失败，请直接截图当前结果页');
         }
