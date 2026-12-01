@@ -1,0 +1,2875 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#EDEAE0" />
+  <title>XP 田野快速归类系统 · Antiphon Field Dossier</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23110F0C'/%3E%3Cg fill='none' stroke='%239C3A24' stroke-width='2'%3E%3Ccircle cx='32' cy='32' r='21' opacity='.35'/%3E%3Ccircle cx='32' cy='32' r='13' opacity='.65'/%3E%3Ccircle cx='32' cy='32' r='5' opacity='.9'/%3E%3C/g%3E%3Ccircle cx='32' cy='32' r='2.5' fill='%23D2764F'/%3E%3C/svg%3E" />
+  <style>
+    /* Antiphon Institute Design System:
+       warm paper, near-black ink, clay signal. no radius, no gloss. */
+    :root {
+      --wall: #EDEAE0;
+      --wall-2: #E5E1D4;
+      --panel: #F8F6EF;
+      --panel-2: #EEEAE0;
+      --panel-3: #F2EFE5;
+
+      --ink: #15140F;
+      --ink-2: #3D3931;
+      --muted: #726C5E;
+
+      --rule: #DAD3C2;
+      --rule-2: #C4BBA6;
+      --rule-strong: #15140F;
+
+      --signal: #C2663C;
+      --seal: #9C3A24;
+      --link: #A54A2A;
+      --warn: #A2673A;
+      --success: #5F6B54;
+
+      --grid-dot: rgba(21, 20, 15, 0.065);
+      --panel-shadow: 0 36px 72px -58px rgba(21, 20, 15, 0.45);
+
+      --font-serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, "Songti SC", "Noto Serif SC", "Source Han Serif SC", STSong, serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", monospace;
+
+      --ease: cubic-bezier(0.2, 0.6, 0.2, 1);
+      --dur: 180ms;
+    }
+
+    body[data-mode="night"] {
+      --wall: #070706;
+      --wall-2: #100E0B;
+      --panel: #110F0C;
+      --panel-2: #17140F;
+      --panel-3: #14110E;
+
+      --ink: #F2EDE3;
+      --ink-2: #CFC7B8;
+      --muted: #9A9184;
+
+      --rule: #2A2620;
+      --rule-2: #3A342C;
+      --rule-strong: #4A4338;
+
+      --signal: #D2764F;
+      --seal: #C86A45;
+      --link: #DC8E62;
+      --warn: #D29A64;
+      --success: #8CA07A;
+
+      --grid-dot: rgba(242, 237, 227, 0.055);
+      --panel-shadow: 0 40px 80px -50px rgba(0, 0, 0, 0.85);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--wall);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.72;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
+    }
+
+    body {
+      min-height: 100vh;
+      background-image: radial-gradient(var(--grid-dot) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* Top progress rail */
+    .progress-rail {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: transparent;
+      z-index: 60;
+      pointer-events: none;
+    }
+
+    .progress-rail span {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: var(--seal);
+      transition: width 260ms var(--ease);
+    }
+
+    /* Main editorial sheet */
+    .site-frame {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 24px 16px 64px;
+    }
+
+    .sheet {
+      background: var(--panel);
+      border: 1px solid var(--rule);
+      box-shadow: var(--panel-shadow);
+      padding: 28px 34px 36px;
+      transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+    }
+
+    @media (max-width: 600px) {
+      .site-frame { padding: 10px 8px 40px; }
+      .sheet { padding: 20px 18px 28px; }
+    }
+
+    /* Masthead */
+    .masthead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 28px;
+      border-bottom: 2px solid var(--rule-strong);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .sigil {
+      width: 30px;
+      height: 30px;
+      color: var(--seal);
+      flex-shrink: 0;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .brand-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .brand-name {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+    }
+
+    .mast-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .cmd-btn {
+      appearance: none;
+      background: transparent;
+      border: 1px solid var(--rule-2);
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 6px 11px;
+      cursor: pointer;
+      transition: border-color var(--dur) var(--ease), color var(--dur) var(--ease), background-color var(--dur) var(--ease);
+      white-space: nowrap;
+    }
+
+    .cmd-btn:hover {
+      border-color: var(--ink);
+      color: var(--ink);
+      background: var(--panel-2);
+    }
+
+    /* Typographic helpers */
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--seal);
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .eyebrow::before {
+      content: "";
+      display: inline-block;
+      width: 14px;
+      height: 1px;
+      background: var(--seal);
+    }
+
+    .hero-title {
+      font-family: var(--font-serif);
+      font-size: clamp(26px, 4.6vw, 38px);
+      font-weight: 600;
+      line-height: 1.24;
+      letter-spacing: -0.01em;
+      margin: 0 0 14px;
+      color: var(--ink);
+    }
+
+    .hero-lede {
+      font-size: 15.5px;
+      color: var(--ink-2);
+      margin: 0 0 26px;
+      max-width: 60ch;
+    }
+
+    /* Catalog index grid (Antiphon style) */
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 1px solid var(--rule-strong);
+      border-left: 1px solid var(--rule);
+      margin-bottom: 26px;
+    }
+
+    @media (max-width: 560px) {
+      .catalog-grid { grid-template-columns: 1fr; }
+    }
+
+    .catalog-cell {
+      padding: 15px 16px;
+      border-right: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+      background: var(--panel);
+    }
+
+    .catalog-idx {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      color: var(--signal);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .catalog-cell strong {
+      display: block;
+      font-family: var(--font-serif);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .catalog-cell span {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* Action buttons (sharp, editorial) */
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      appearance: none;
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: var(--panel);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      padding: 13px 22px;
+      cursor: pointer;
+      flex: 1 1 230px;
+      text-align: center;
+      transition: background-color var(--dur) var(--ease), border-color var(--dur) var(--ease);
+    }
+
+    .btn-primary:hover {
+      background: var(--seal);
+      border-color: var(--seal);
+      color: #F8F6EF;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      appearance: none;
+      border: 1px solid var(--rule-2);
+      background: var(--panel-2);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 13px 20px;
+      cursor: pointer;
+      flex: 1 1 190px;
+      text-align: center;
+      transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--ink);
+      background: var(--panel-3);
+    }
+
+    .btn-ghost {
+      appearance: none;
+      border: 1px solid var(--rule);
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      padding: 9px 14px;
+      cursor: pointer;
+      transition: all var(--dur) var(--ease);
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      border-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .btn-ghost:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .colophon-note {
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid var(--rule);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Quiz View */
+    .telemetry-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--panel-2);
+      border: 1px solid var(--rule);
+      border-top: 2px solid var(--rule-strong);
+      margin-bottom: 24px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: var(--ink-2);
+    }
+
+    .telemetry-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tag-chip {
+      padding: 2px 7px;
+      border: 1px solid var(--rule-2);
+      background: var(--panel);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .tag-chip.signal {
+      border-color: var(--seal);
+      color: var(--seal);
+    }
+
+    .tag-chip.warn {
+      border-color: var(--warn);
+      color: var(--warn);
+    }
+
+    .tag-chip.duel {
+      background: var(--ink);
+      color: var(--panel);
+      border-color: var(--ink);
+    }
+
+    .q-title {
+      font-family: var(--font-serif);
+      font-size: clamp(19px, 3vw, 23px);
+      font-weight: 600;
+      line-height: 1.48;
+      margin: 0 0 16px;
+      color: var(--ink);
+    }
+
+    .q-excerpt {
+      background: var(--panel-2);
+      border-left: 2px solid var(--seal);
+      padding: 14px 18px;
+      margin: 0 0 18px;
+      font-family: var(--font-serif);
+      font-size: 15.5px;
+      line-height: 1.7;
+      color: var(--ink-2);
+    }
+
+    .q-hint {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      margin: -6px 0 14px;
+      letter-spacing: 0.04em;
+    }
+
+    .options-list {
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid var(--rule);
+    }
+
+    .opt-btn {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--rule);
+      padding: 15px 12px;
+      font-family: var(--font-sans);
+      font-size: 14.5px;
+      line-height: 1.58;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      transition: background-color var(--dur) var(--ease), padding-left var(--dur) var(--ease);
+    }
+
+    .opt-btn:hover {
+      background: var(--panel-2);
+      padding-left: 16px;
+    }
+
+    .opt-btn.selected {
+      background: var(--panel-2);
+      border-left: 3px solid var(--seal);
+      padding-left: 14px;
+    }
+
+    .opt-key {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--seal);
+      flex-shrink: 0;
+      min-width: 22px;
+    }
+
+    .quiz-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    /* Checkpoint Intermission */
+    .dossier-stamp {
+      border: 1px solid var(--seal);
+      border-top: 3px solid var(--seal);
+      background: var(--panel-2);
+      padding: 24px 22px;
+      margin-bottom: 22px;
+    }
+
+    .dossier-stamp h2 {
+      font-family: var(--font-serif);
+      font-size: 24px;
+      margin: 6px 0 10px;
+      color: var(--ink);
+    }
+
+    .dossier-stamp p {
+      margin: 0;
+      font-size: 14.5px;
+      color: var(--ink-2);
+    }
+
+    /* Result Dossier */
+    .res-head {
+      padding-bottom: 20px;
+      margin-bottom: 22px;
+      border-bottom: 2px solid var(--rule-strong);
+    }
+
+    .res-meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+    }
+
+    .res-pill {
+      padding: 3px 9px;
+      border: 1px solid var(--rule-2);
+      background: var(--panel-2);
+      color: var(--ink);
+    }
+
+    .res-pill.seal {
+      background: var(--seal);
+      border-color: var(--seal);
+      color: #F8F6EF;
+    }
+
+    .res-pill.ink {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--panel);
+    }
+
+    .res-title {
+      font-family: var(--font-serif);
+      font-size: clamp(28px, 5vw, 38px);
+      font-weight: 600;
+      line-height: 1.2;
+      margin: 0 0 6px;
+    }
+
+    .res-axis {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      color: var(--seal);
+      margin-bottom: 14px;
+    }
+
+    .res-quote {
+      border-left: 2px solid var(--rule-strong);
+      padding: 8px 0 8px 16px;
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 16px;
+      line-height: 1.72;
+      color: var(--ink-2);
+    }
+
+    .anomaly-strip {
+      background: var(--panel-2);
+      border: 1px solid var(--rule);
+      border-left: 3px solid var(--seal);
+      padding: 14px 16px;
+      margin-bottom: 20px;
+    }
+
+    .anomaly-strip h3 {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--seal);
+      margin: 0 0 6px;
+    }
+
+    .anomaly-strip p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+
+    .res-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-top: 1px solid var(--rule-strong);
+      border-left: 1px solid var(--rule);
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 600px) {
+      .res-grid { grid-template-columns: 1fr; }
+    }
+
+    .res-cell {
+      padding: 16px;
+      border-right: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+      background: var(--panel);
+    }
+
+    .res-cell h3 {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+
+    .radar-hero {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 18px;
+      align-items: center;
+      border: 1px solid var(--rule);
+      border-top: 2px solid var(--rule-strong);
+      background: var(--panel-2);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 600px) {
+      .radar-hero { grid-template-columns: 1fr; padding: 14px; }
+    }
+
+    .radar-hero-head {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--seal);
+      margin: 0 0 10px;
+    }
+
+    .radar-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 240px;
+      background: var(--panel);
+      border: 1px solid var(--rule);
+      padding: 8px;
+    }
+
+    .radar-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rbar-row {
+      display: grid;
+      grid-template-columns: 76px 1fr 40px;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+
+    .rbar-label { color: var(--ink-2); font-weight: 600; }
+    .rbar-track { height: 7px; background: var(--rule); position: relative; }
+    .rbar-fill { height: 100%; background: var(--seal); }
+    .rbar-val { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; text-align: right; color: var(--ink); }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--rule);
+      font-size: 13px;
+    }
+
+    .kv-row:last-child { border-bottom: none; }
+    .kv-k { color: var(--muted); flex-shrink: 0; }
+    .kv-v { color: var(--ink); font-weight: 600; text-align: right; }
+
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .arch-tag {
+      font-size: 12px;
+      padding: 4px 9px;
+      border: 1px solid var(--rule-2);
+      background: var(--panel-2);
+      color: var(--ink-2);
+    }
+
+    .arch-tag.ban {
+      border-color: var(--warn);
+      color: var(--warn);
+      background: transparent;
+    }
+
+    /* Footer colophon */
+    .footer-colophon {
+      margin-top: 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 14, 11, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 70;
+    }
+
+    .modal-card {
+      background: var(--panel);
+      border: 1px solid var(--rule-strong);
+      max-width: 660px;
+      width: 100%;
+      max-height: 82vh;
+      overflow-y: auto;
+      padding: 24px;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 2px solid var(--rule-strong);
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 20px;
+    }
+
+    .codex-row {
+      padding: 12px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .codex-row:last-child { border-bottom: none; }
+    .codex-row strong { font-family: var(--font-serif); font-size: 16px; }
+    .codex-axis {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      color: var(--seal);
+      margin-left: 8px;
+    }
+    .codex-row p {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--ink);
+      color: var(--panel);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      padding: 10px 18px;
+      border: 1px solid var(--rule-strong);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s var(--ease);
+      z-index: 90;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body data-mode="day">
+  <div class="progress-rail" aria-hidden="true"><span id="topProgressRail"></span></div>
+
+  <div class="site-frame">
+    <div class="sheet">
+      <header class="masthead">
+        <div class="brand">
+          <svg class="sigil" viewBox="0 0 64 64" aria-hidden="true">
+            <g fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="32" cy="32" r="24" opacity=".28" />
+              <circle cx="32" cy="32" r="15" opacity=".58" />
+              <circle cx="32" cy="32" r="6" opacity=".92" />
+            </g>
+            <circle cx="32" cy="32" r="2.6" fill="currentColor" />
+          </svg>
+          <div class="brand-text">
+            <span class="brand-eyebrow">FIELD DOSSIER // ARCHIVE</span>
+            <span class="brand-name">XP 田野快速归类系统</span>
+          </div>
+        </div>
+        <div class="mast-actions">
+          <button type="button" class="cmd-btn" id="btnThemeToggle">夜间模式</button>
+          <button type="button" class="cmd-btn" id="btnOpenCodex">12原型图鉴</button>
+          <button type="button" class="cmd-btn hidden" id="btnTopReset">重测</button>
+        </div>
+      </header>
+
+      <!-- LANDING VIEW -->
+      <main id="viewLanding">
+        <p class="eyebrow">SOCIOLOGICAL TYPOLOGY // 18–70 QUESTIONS</p>
+        <h1 class="hero-title">你的 XP 写在脸上，<br>还是值得审满 70 题？</h1>
+        <p class="hero-lede">
+          一套以社会学关系结构（韦伯理想型、戈夫曼拟剧论、布尔迪厄品味区隔）搭建的<strong>自适应不等长问卷</strong>。全选择题点击即走，纯前端静态运行，不留存任何个人数据。
+        </p>
+
+        <div class="catalog-grid">
+          <div class="catalog-cell">
+            <span class="catalog-idx">01 // EARLY-STOP</span>
+            <strong>显性样本 18 题早停</strong>
+            <span>前 18 题特征高度自洽时直接秒判结案，节省田野调查经费。</span>
+          </div>
+          <div class="catalog-cell">
+            <span class="catalog-idx">02 // COHORT & LIFE COURSE</span>
+            <strong>代际与精神工龄校准</strong>
+            <span>不直接问出生年份，通过媒介惯习与现实疲惫度测出“XP 心理年龄”。</span>
+          </div>
+          <div class="catalog-cell">
+            <span class="catalog-idx">03 // MICRO-CRITIQUE</span>
+            <strong>文本挑刺测谎仪</strong>
+            <span>人只会对真正在意的细节挑剔——用“这句话哪里出戏”抓出口嫌体直。</span>
+          </div>
+          <div class="catalog-cell">
+            <span class="catalog-idx">04 // DISTINCTION</span>
+            <strong>布尔迪厄式反向排雷</strong>
+            <span>“厌恶什么”比“喜欢什么”更诚实，精准画出你的绝对下头边界。</span>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button type="button" class="btn-primary" id="btnStartAdaptive">开始自适应田野测试（18–70题）</button>
+          <button type="button" class="btn-secondary" id="btnStartFull">强制 70 题满血深度版</button>
+        </div>
+
+        <p class="colophon-note">
+          语境说明：全卷采用无性别与跨圈层中性视角（“TA / 对方”），二次元角色厨、现实恋爱派、社科整活党皆可直接代入。结果页支持导出归档风 PNG 长卡与 TG / X 战报。
+        </p>
+      </main>
+
+      <!-- QUIZ VIEW -->
+      <section id="viewQuiz" class="hidden" aria-live="polite">
+        <div class="telemetry-bar">
+          <div class="telemetry-left">
+            <span id="qModuleBadge">M1 // 代际校准</span>
+            <span class="tag-chip" id="qTypeBadge">直觉单选</span>
+          </div>
+          <div>
+            <span id="qCountLabel">Q 01</span> · <span id="qConfChip">置信度 12%</span>
+          </div>
+        </div>
+
+        <h2 class="q-title" id="qTitle">题目加载中...</h2>
+        <blockquote class="q-excerpt hidden" id="qExcerpt"></blockquote>
+        <div class="q-hint hidden" id="qHint"></div>
+
+        <div class="options-list" id="qOptions"></div>
+
+        <div class="quiz-footer">
+          <button type="button" class="btn-ghost" id="btnPrev">← 上一题</button>
+          <span class="brand-eyebrow" id="qPathLabel">自适应分流中</span>
+          <button type="button" class="btn-primary hidden" id="btnConfirmMulti" style="flex:0 0 auto; padding:9px 18px; font-size:13px;">确认选择 →</button>
+        </div>
+      </section>
+
+      <!-- EARLY STOP CHECKPOINT VIEW -->
+      <section id="viewCheckpoint" class="hidden">
+        <div class="dossier-stamp">
+          <p class="eyebrow" style="margin-bottom:4px;">EARLY-STOP TRIGGERED // Q18</p>
+          <h2 id="cpTitle">第 18 题触发早停：显性典型样本</h2>
+          <p id="cpDesc"></p>
+        </div>
+        <div class="action-row">
+          <button type="button" class="btn-primary" id="btnAcceptStop">认领“18 题秒判”归档卡 →</button>
+          <button type="button" class="btn-secondary" id="btnOverrideContinue">不服，继续深挖剩余分支</button>
+        </div>
+      </section>
+
+      <!-- RESULT VIEW -->
+      <section id="viewResult" class="hidden">
+        <div class="res-head">
+          <div class="res-meta-strip">
+            <span class="res-pill seal" id="resSpeedBadge">18 题秒判</span>
+            <span class="res-pill ink" id="resAgeBadge">XP 心理年龄</span>
+            <span class="res-pill" id="resTierBadge">显性样本</span>
+          </div>
+          <h2 class="res-title" id="resTitle">后台裂痕观察员</h2>
+          <div class="res-axis" id="resSubtitle">戈夫曼拟剧轴 · 体面人破防流</div>
+          <blockquote class="res-quote" id="resQuote"></blockquote>
+        </div>
+
+        <div class="radar-hero">
+          <div>
+            <div class="radar-hero-head">01 // SIX-AXIS SOCIOLOGICAL RADAR · 六维 XP 雷达图</div>
+            <div class="radar-wrap" id="resRadar"></div>
+          </div>
+          <div>
+            <div class="radar-hero-head">DIMENSION READOUT // 维度量化读数</div>
+            <div class="radar-bars" id="resRadarBars"></div>
+          </div>
+        </div>
+
+        <div class="anomaly-strip" id="resAnomalyBox">
+          <h3 id="resAnomalyTitle">MICRO-CRITIQUE // 文本挑刺测谎记录</h3>
+          <p id="resAnomalyText"></p>
+        </div>
+
+        <div class="res-grid">
+          <div class="res-cell" style="grid-column: 1 / -1;">
+            <h3>02 // 田野样本档案指标</h3>
+            <div class="kv-row">
+              <span class="kv-k">副原型倾向</span>
+              <span class="kv-v" id="resSecondary">-</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-k">冲浪审美世代</span>
+              <span class="kv-v" id="resEra">-</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-k">精神工龄 / 疲惫度</span>
+              <span class="kv-v" id="resFatigue">-</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-k">挑刺雷达敏锐度</span>
+              <span class="kv-v" id="resNitpickScore">-</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-k">现实 / 纸面分离度</span>
+              <span class="kv-v" id="resSplit">-</span>
+            </div>
+          </div>
+          <div class="res-cell">
+            <h3>03 // 高敏触发开关</h3>
+            <div class="tag-list" id="resTriggers"></div>
+          </div>
+          <div class="res-cell">
+            <h3>04 // 布尔迪厄式绝对排雷区</h3>
+            <div class="tag-list" id="resDisgusts"></div>
+          </div>
+        </div>
+
+        <div class="action-row">
+          <button type="button" class="btn-primary" id="btnDownloadCard">导出归档晒图卡 (PNG)</button>
+          <button type="button" class="btn-secondary" id="btnCopyText">复制 TG / X 文字战报</button>
+          <button type="button" class="btn-ghost" id="btnRetake">重新测试</button>
+        </div>
+      </section>
+    </div>
+
+    <footer class="footer-colophon">
+      <span>ANTIPHON INSTITUTE STYLE // STATIC EDITION</span>
+      <span>18–70 ADAPTIVE PROTOCOL</span>
+    </footer>
+  </div>
+
+  <!-- CODEX MODAL -->
+  <div id="modalCodex" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="codexModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="codexModalTitle">12 社会学 XP 理想型图鉴</h2>
+        <button type="button" class="cmd-btn" id="btnCloseCodex">关闭 ×</button>
+      </div>
+      <div id="codexList"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <canvas id="shareCanvas" width="900" height="1280" class="hidden"></canvas>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. 12 SOCIOLOGICAL ARCHETYPES
+      // ============================================================
+      const ARCHETYPES = {
+        dom: {
+          id: 'dom',
+          name: '秩序驯化者',
+          axis: 'power',
+          axisLabel: '权力与秩序轴 · 福柯/韦伯',
+          short: '掌控与引导流',
+          quote: '你真正着迷的不是粗暴碾压，而是看着一个有主见的人，一步步按你的节奏卸下防备、向你交付主导权。',
+          triggers: ['步步引导的节奏感', '对方只对你露出的顺从', '清晰的规则与秩序'],
+          disgusts: ['毫无铺垫的油腻霸总', '失控发疯不讲逻辑', '单向情绪勒索']
+        },
+        sub: {
+          id: 'sub',
+          name: '合法权威信徒',
+          axis: 'power',
+          axisLabel: '权力与秩序轴 · 福柯/韦伯',
+          short: '被接管与臣服流',
+          quote: '现实里做决定已经够累了，你渴望一个真正靠谱、游刃有余的强者，替你划好边界、接管秩序，让你安心交付。',
+          triggers: ['笃定克制的掌控力', '被妥帖安排的安全感', '精准踩点的称呼与指令'],
+          disgusts: ['外强中干的虚张声势', '缺乏兜底能力的控制狂', '犹豫不决的优柔寡断']
+        },
+        rival: {
+          id: 'rival',
+          name: '势均力敌博弈家',
+          axis: 'power',
+          axisLabel: '权力与秩序轴 · 福柯/韦伯',
+          short: '强强拉扯流',
+          quote: '单方面碾压让你觉得无聊，只有棋逢对手的试探、见招拆招的默契，以及“差点输给你”的惊险感才能点亮你的多巴胺。',
+          triggers: ['智力与气场的正面交锋', '宿敌变战友/恋人的张力', '互不退让又暗中护短'],
+          disgusts: ['强行降智的恋爱脑', '一边倒的卑微讨好', '缺乏火花的平淡日常']
+        },
+        crack: {
+          id: 'crack',
+          name: '后台裂痕观察员',
+          axis: 'contrast',
+          axisLabel: '前台与后台轴 · 戈夫曼拟剧论',
+          short: '体面人破防流',
+          quote: '你对“天生脆弱”毫无兴趣，唯独对那些前台冷静体面、克制自持的人，在后台突然为你露出一道裂痕的瞬间毫无抵抗力。',
+          triggers: ['克制到极限后的轻微失控', '仅自己可见的脆弱后台', '理性崩塌前的最后隐忍'],
+          disgusts: ['铺垫不够就秒变深情', '人设廉价的刻意卖惨', '毫无体面感的当众发疯']
+        },
+        uniform: {
+          id: 'uniform',
+          name: '制度光环解构者',
+          axis: 'contrast',
+          axisLabel: '前台与后台轴 · 戈夫曼拟剧论',
+          short: '身份与符号差流',
+          quote: '你对社会角色、职业礼仪、身份位差带有极高的符号敏感度——越是庄重肃穆的制度外壳，越能衬托出私密时刻的错位张力。',
+          triggers: ['职业/制服/礼仪带来的距离差', '公私语境切换的称呼反差', '严谨秩序里的微小越界'],
+          disgusts: ['OOC 乱用职业人设', '不讲语境的廉价油腻词', '缺乏细节考据的粗糙套路']
+        },
+        abyss: {
+          id: 'abyss',
+          name: '深渊糖衣品鉴师',
+          axis: 'contrast',
+          axisLabel: '前台与后台轴 · 戈夫曼拟剧论',
+          short: '危险反差流',
+          quote: '纯白的善意让你觉得太轻，你偏爱温柔礼貌外壳底下藏着的那一点私心、执念与“只对你收敛獠牙”的危险气息。',
+          triggers: ['笑眯眯背后的偏执占有', '道德边界上的微妙试探', '危险人物唯独对你的偏心'],
+          disgusts: ['毫无美感的纯暴力发疯', '圣母式说教与强行洗白', '一眼望穿的傻白甜']
+        },
+        gaze: {
+          id: 'gaze',
+          name: '安全距离凝视者',
+          axis: 'distance',
+          axisLabel: '亲密与距离轴 · 齐美尔/鲍曼',
+          short: '远观与白月光流',
+          quote: '齐美尔说距离产生美，你深以为然。若即若离、不可得与克制凝视是你最上头的滤镜，一旦贴太近变成柴米油盐反而会瞬间下头。',
+          triggers: ['克制留白的暧昧张力', '高岭之花与未竟的遗憾', '保持独立空间的体面亲密'],
+          disgusts: ['密不透风的查岗黏人', '过快进入老夫老妻模式', '毫无神秘感的过度坦白']
+        },
+        harbor: {
+          id: 'harbor',
+          name: '低耗能港湾栖居者',
+          axis: 'distance',
+          axisLabel: '亲密与距离轴 · 齐美尔/鲍曼',
+          short: '情绪兜底纯爱流',
+          quote: '被现代社会的内耗折磨够了，你的终极浪漫就是“不猜谜、不内耗、情绪稳定且坚定站在你这边”的松弛感。',
+          triggers: ['稳稳接住情绪的日常细节', '坦诚直球的偏爱与尊重', '松弛舒服、不用演戏的相处'],
+          disgusts: ['刻意制造焦虑的推拉欲擒故纵', '冷暴力与猜心游戏', '把虐当糖的高耗能关系']
+        },
+        symbio: {
+          id: 'symbio',
+          name: '宿命救赎共生体',
+          axis: 'distance',
+          axisLabel: '亲密与距离轴 · 齐美尔/鲍曼',
+          short: '高浓度绑定流',
+          quote: '浅尝辄止的快餐关系打动不了你，你向往的是穿过风暴后的彼此托底、灵魂共振，以及“全世界只有我们真正懂彼此”的深度共生。',
+          triggers: ['双向奔赴的创伤互助', '漫长铺垫后的彻底交付', '跨越时间与处境的唯一性'],
+          disgusts: ['轻飘飘的工业糖精', '随时可替换的快餐式心动', '回避深层沟通的敷衍']
+        },
+        retro: {
+          id: 'retro',
+          name: '复古戏剧考古学家',
+          axis: 'taste',
+          axisLabel: '品味与区隔轴 · 布尔迪厄惯习',
+          short: '经典虐恋美学流',
+          quote: '不管流行风向怎么变，你的审美骨子里始终留着一块黄金时代——宿命感、爱而不得、命运弄人与带点痛感的古典浪漫永远能精准击中你。',
+          triggers: ['宿命轮回与悲剧美学', '经典克制的旧式深情', '带点痛感的长线拉扯'],
+          disgusts: ['全是短视频热梗的浮躁台词', '毫无铺垫的速食爽文节奏', '为了搞笑强行解构深情']
+        },
+        detail: {
+          id: 'detail',
+          name: '微表情老饕',
+          axis: 'taste',
+          axisLabel: '品味与区隔轴 · 布尔迪厄惯习',
+          short: '感官细节洁癖流',
+          quote: '宏大人设对你只是背景板，真正让你瞬间沦陷的永远是极其微观的颗粒度：一声克制的叹息、移开的眼神、指尖的停顿或称呼的微妙变化。',
+          triggers: ['声线停顿与微妙措辞', '镜头语言般的肢体小动作', '严丝合缝的逻辑与火候'],
+          disgusts: ['逻辑崩坏的粗糙文笔/演技', '用直白旁白代替细节描写', '脸谱化的标签堆砌']
+        },
+        chaos: {
+          id: 'chaos',
+          name: '边界漫游缝合怪',
+          axis: 'taste',
+          axisLabel: '品味与区隔轴 · 布尔迪厄惯习',
+          short: '小众与混沌混搭流',
+          quote: '常规分类器在你面前直接过载。你拒绝被塞进任何单一模板，专门在反常组合、荒诞张力与跨维度混搭里发掘独一无二的新鲜感。',
+          triggers: ['反套路的荒诞与禁忌张力', '多重矛盾特质的奇妙融合', '小众非典型的关系结构'],
+          disgusts: ['千篇一律的大众流水线套路', '一眼看到结局的安全牌', '刻板僵化的道德说教']
+        }
+      };
+
+      const MODULE_META = {
+        M1: { name: 'M1 // 代际与生命历程校准' },
+        M2: { name: 'M2 // 社会学四维核心总筛' },
+        M3: { name: 'M3 // 权力与关系微观动态' },
+        M4: { name: 'M4 // 符号、感官与身份意象' },
+        M5: { name: 'M5 // 心理代偿与排雷边界' },
+        M6: { name: 'M6 // 矛盾核验与代际错位加赛' }
+      };
+
+      // ============================================================
+      // 2. COMPLETE 70-QUESTION ADAPTIVE ITEM BANK
+      // ============================================================
+      const QUESTIONS = [
+        // ---------------- M1: 代际与生命历程校准 (8 题: Q01-Q08) ----------------
+        {
+          id: 'Q01', mod: 'M1', type: 'single',
+          title: '凭第一直觉，以下哪种经典叙事套路最让你有“回老家了”的亲切感？',
+          options: [
+            { text: '宿命虐恋、爱而不得、高岭之花为了苍生或立场隐忍退让', w: { retro: 3, gaze: 2 }, ax: { taste: 2, distance: 1 }, era: 'retro' },
+            { text: '强强对抗、黑化反差、表面冷静克制其实背地里暗流涌动', w: { rival: 2, crack: 2, abyss: 2 }, ax: { power: 1, contrast: 2 }, era: 'mid' },
+            { text: '阴湿执念、直球年下、或情绪极度稳定的“人夫/姐姐感”兜底', w: { harbor: 2, abyss: 2, sub: 1 }, ax: { distance: 1, contrast: 1 }, era: 'new' },
+            { text: '只要节奏和细节够神，啥年代的套路我都能品出味', w: { detail: 2, chaos: 2 }, ax: { taste: 2 }, era: 'mid' }
+          ]
+        },
+        {
+          id: 'Q02', mod: 'M1', type: 'single',
+          title: '结束极度消耗精力的一天后，你打开喜欢的内容或面对喜欢的人，最渴望获得什么？',
+          options: [
+            { text: '高浓度的戏剧拉扯和情绪过山车——越上头越能让我忘掉现实', w: { rival: 2, abyss: 2, retro: 1 }, ax: { power: 1, taste: 1 }, fat: -5, split: 2 },
+            { text: '彻底放空、不用动脑做任何决定，有人稳稳接住并安排好一切', w: { sub: 3, harbor: 2 }, ax: { power: 2, distance: 1 }, fat: 14 },
+            { text: '安静陪伴、松弛自在，谁也不用演戏、谁也不用猜心思', w: { harbor: 3, gaze: 1 }, ax: { distance: 3 }, fat: 12 },
+            { text: '看点反常、烧脑或带点危险感的东西，刺激一下麻木的神经', w: { chaos: 3, crack: 1 }, ax: { taste: 2, contrast: 1 }, fat: 6, split: 2 }
+          ]
+        },
+        {
+          id: 'Q03', mod: 'M1', type: 'single',
+          title: '以下哪一组流行审美词，放在你心里最有“母语级”的共鸣？',
+          options: [
+            { text: '禁欲系 / 白月光 / 美强惨 / 宿命感', w: { retro: 3, gaze: 2, crack: 1 }, ax: { taste: 2, distance: 1 }, era: 'retro' },
+            { text: '强强 / 宿敌文学 / 斯文败类 / 反差萌', w: { rival: 3, uniform: 2, crack: 2 }, ax: { power: 2, contrast: 2 }, era: 'mid' },
+            { text: '情绪价值 / 引导型恋人 / 阴湿感 / 爹系或妈系兜底', w: { harbor: 2, sub: 2, abyss: 2 }, ax: { distance: 2, power: 1 }, era: 'new' },
+            { text: '以上热词我都觉得太扁平，具体好不好嗑全看上下文和细节', w: { detail: 3, chaos: 2 }, ax: { taste: 3 }, era: 'mid' }
+          ]
+        },
+        {
+          id: 'Q04', mod: 'M1', type: 'single',
+          title: '你对一段感情或一条故事线的“拉扯周期”容忍度有多长？',
+          options: [
+            { text: '越长越好，最好铺垫半辈子、克制到最后一刻才戳破窗户纸', w: { retro: 3, gaze: 2, symbio: 2 }, ax: { distance: 2, taste: 2 }, era: 'retro' },
+            { text: '中速最佳，有来有回三五个回合试探出真心，太拖沓会弃', w: { rival: 2, crack: 2, detail: 1 }, ax: { power: 1, contrast: 1 }, era: 'mid' },
+            { text: '别磨叽了，现代人时间宝贵，早点直球确认关系再谈细节', w: { harbor: 3, dom: 1 }, ax: { distance: 2 }, era: 'new', fat: 10 },
+            { text: '看张力类型：如果是危险博弈可以拉很长，纯爱就痛快点', w: { abyss: 2, chaos: 2 }, ax: { contrast: 1, taste: 1 }, era: 'mid' }
+          ]
+        },
+        {
+          id: 'Q05', mod: 'M1', type: 'single',
+          title: '回顾你这些年的偏好变化，最贴近你真实轨迹的是？',
+          options: [
+            { text: '年轻时爱虐恋刺激，现在越来越只想要稳定、体面、不内耗', w: { harbor: 3, sub: 1 }, ax: { distance: 2 }, fat: 15, era: 'retro' },
+            { text: '恰恰相反：现实越平淡循规蹈矩，精神世界里越吃极端、反差或危险的口', w: { abyss: 3, chaos: 2, crack: 1 }, ax: { contrast: 2, taste: 2 }, fat: 10, split: 3 },
+            { text: '十年如一日极其专一，从启蒙到现在吃的始终是同一种结构', w: { retro: 2, detail: 2, uniform: 1 }, ax: { taste: 2 }, era: 'retro' },
+            { text: '一直在拓宽边界，每隔一段时间都会解锁意想不到的新大陆', w: { chaos: 3, rival: 1 }, ax: { taste: 2 }, era: 'new', fat: -4 }
+          ]
+        },
+        {
+          id: 'Q06', mod: 'M1', type: 'single',
+          title: '如果一个故事或互动里突然塞进了当下最火的短视频网络热梗，你的反应是？',
+          options: [
+            { text: '瞬间出戏，像在古典油画上贴了表情包，立刻扣大分', w: { retro: 3, detail: 2, uniform: 1 }, ax: { taste: 3 }, era: 'retro' },
+            { text: '如果贴合角色语气还行，硬融梗会觉得很尴尬', w: { detail: 2, rival: 1, crack: 1 }, ax: { taste: 1 }, era: 'mid' },
+            { text: '挺乐的呀，接地气、有活人感反而更亲切', w: { harbor: 2, chaos: 1 }, ax: { distance: 1 }, era: 'new' },
+            { text: '如果是一个正经高冷的人一本正经说冷门热梗，反差感倒挺好玩', w: { crack: 3, uniform: 1 }, ax: { contrast: 2 }, era: 'new' }
+          ]
+        },
+        {
+          id: 'Q07', mod: 'M1', type: 'single',
+          title: '当你说“TA 很有魅力”时，你脑海里优先浮现的是现实中的人，还是虚构/想象中的意象？',
+          options: [
+            { text: '几乎完全是虚构角色或抽象意象，现实里我其实挺挑剔/佛系的', w: { gaze: 3, retro: 1, chaos: 1 }, ax: { distance: 2, taste: 1 }, split: 3 },
+            { text: '两者有重叠，但纸面上能接受的刺激度远高于现实', w: { abyss: 2, crack: 2, dom: 1 }, ax: { contrast: 2 }, split: 2 },
+            { text: '高度一致，我喜欢的特质放在现实里一样会让我心动', w: { harbor: 2, rival: 2, sub: 1 }, ax: { distance: 1, power: 1 }, split: -2 },
+            { text: '看具体是哪种人设——职业感、分寸感这种现实里反而更杀我', w: { uniform: 3, detail: 2 }, ax: { contrast: 2, taste: 1 }, split: -1 }
+          ]
+        },
+        {
+          id: 'Q08', mod: 'M1', type: 'single',
+          title: '你目前对“亲密关系里的麻烦与不确定性”的心理耐受力大概在哪个档位？',
+          options: [
+            { text: '耐受力归零：一丁点推拉、冷战或猜心思都让我只想立刻逃跑', w: { harbor: 3, gaze: 1 }, ax: { distance: 3 }, fat: 15, claim: 'wholesome' },
+            { text: '适度博弈很迷人，但前提是底色安全、不会真的伤害彼此', w: { rival: 2, crack: 2, sub: 1 }, ax: { power: 1, contrast: 1 }, fat: 4, claim: 'equal' },
+            { text: '越不确定、越带着点危险与痛感，反而越让人上瘾', w: { abyss: 3, symbio: 2, retro: 1 }, ax: { contrast: 2, distance: 1 }, fat: -4, claim: 'dark' },
+            { text: '只要掌控权在我手里，麻烦反而是一种乐趣', w: { dom: 3, chaos: 1 }, ax: { power: 3 }, fat: 0, claim: 'dominant' }
+          ]
+        },
+
+        // ---------------- M2: 核心结构总筛 (10 题: Q09-Q18) ----------------
+        {
+          id: 'Q09', mod: 'M2', type: 'single',
+          title: '以下四种瞬间，哪一个最容易让你瞬间“DNA 动了”？',
+          options: [
+            { text: '掌握绝对主动权，看对方从嘴硬抗拒到一点点按你的节奏软化', w: { dom: 4, uniform: 1 }, ax: { power: 3 }, claim: 'dominant' },
+            { text: '一贯体面克制、从不失态的人，在无人角落突然只对你露出脆弱或失控', w: { crack: 4, abyss: 1 }, ax: { contrast: 3 } },
+            { text: '在漫长风雨和低谷里，对方不声不响接住你全部情绪并坚定护短', w: { harbor: 3, symbio: 2, sub: 1 }, ax: { distance: 3 }, claim: 'wholesome' },
+            { text: '没有台词，仅仅一个停顿的眼神、一声低哑叹息或称呼的细微改变', w: { detail: 4, gaze: 1 }, ax: { taste: 3 } }
+          ]
+        },
+        {
+          id: 'Q10', mod: 'M2', type: 'nitpick',
+          title: '文本挑刺 #01：请看下面这段描写，你第一眼觉得最出戏、最有问题的是哪里？',
+          excerpt: '“一向冷静自持的主管把人堵在茶水间角落，语气冷硬地说：‘以后不许再和别人走那么近，你是我的。’说完直接把人拉进了怀里。”',
+          options: [
+            { text: '情绪崩得太快了！真正的“冷静自持”不会这么早摊牌，少了隐忍克制的铺垫', w: { crack: 4, detail: 2 }, ax: { contrast: 3, taste: 1 }, nitpick: 'sharp', tag: '克制铺垫的火候' },
+            { text: '权力感写太土太油腻了！真正的压迫感靠眼神和秩序，不是靠嘴喊“你是我的”', w: { dom: 3, rival: 2, uniform: 2 }, ax: { power: 3, contrast: 1 }, nitpick: 'sharp', claim: 'dark', tag: '高级权力感而非土味霸总' },
+            { text: '边界感全无：茶水间强行拉扯太冒犯，缺乏尊重与确认，看着只觉得窒息', w: { harbor: 3, rival: 1, gaze: 1 }, ax: { distance: 2 }, nitpick: 'boundary', claim: 'wholesome', tag: '强行越界与缺乏尊重' },
+            { text: '好像没啥大问题，挺经典的言情或同人桥段吧', w: { retro: 2, sub: 2 }, ax: { taste: 1 }, nitpick: 'neutral' }
+          ]
+        },
+        {
+          id: 'Q11', mod: 'M2', type: 'single',
+          title: '在一段极具张力的关系里，你潜意识里最享受自己站在哪个位置？',
+          options: [
+            { text: '高位引导者：设下局、定好规则，观察对方的每一点反应', w: { dom: 4, abyss: 1 }, ax: { power: 3 }, claim: 'dominant' },
+            { text: '被接管者：把方向盘交出去，在对方的秩序和保护下彻底松弛', w: { sub: 4, harbor: 1 }, ax: { power: 3 } },
+            { text: '对等博弈者：谁也别想轻易拿捏谁，有来有回才够味', w: { rival: 4, detail: 1 }, ax: { power: 3 }, claim: 'equal' },
+            { text: '旁观/保持距离的凝视者：不一定要完全占有，隔着一层薄雾反而最美', w: { gaze: 4, retro: 1 }, ax: { distance: 3 } }
+          ]
+        },
+        {
+          id: 'Q12', mod: 'M2', type: 'disgust',
+          title: '布尔迪厄排雷 #01：以下哪种桥段会让你瞬间下头、连夜跑路？',
+          options: [
+            { text: '强行降智的工业糖精，双方像没长脑子一样只顾着发甜', w: { rival: 3, detail: 2, chaos: 2 }, ax: { power: 1, taste: 2 }, tag: '降智工业糖精' },
+            { text: '把冷暴力、猜疑和反复伤害包装成“深情虐恋”', w: { harbor: 4, sub: 1 }, ax: { distance: 3 }, claim: 'wholesome', tag: '冷暴力包装成深情' },
+            { text: '人设崩塌得太廉价：前一秒高冷不可侵犯，下一秒秒变舔狗', w: { crack: 3, uniform: 2, gaze: 2 }, ax: { contrast: 3 }, tag: '廉价OOC崩人设' },
+            { text: '毫无棱角、一眼望到头的安全牌日常，连一点波澜和私心都没有', w: { abyss: 3, chaos: 3, retro: 1 }, ax: { contrast: 2, taste: 2 }, claim: 'dark', tag: '毫无波澜的平淡安全牌' }
+          ]
+        },
+        {
+          id: 'Q13', mod: 'M2', type: 'single',
+          title: '关于“制服、职业头衔、身份位差”（如导师、医生、法官、神职、上下级），你的真实体感是？',
+          options: [
+            { text: '天菜中的天菜！那种制度赋予的克制外壳一旦产生私密越界，杀伤力拉满', w: { uniform: 4, crack: 2 }, ax: { contrast: 3 } },
+            { text: '重点不是衣服本身，而是背后隐含的权威感与服从/掌控关系', w: { dom: 2, sub: 3 }, ax: { power: 3 } },
+            { text: '我更看重脱下外衣后的灵魂共鸣，身份差太重反而让我觉得不平等', w: { harbor: 2, symbio: 3, rival: 1 }, ax: { distance: 2 } },
+            { text: '偶尔觉得挺带感，但如果只靠贴标签不写人物细节就很无聊', w: { detail: 3, gaze: 1 }, ax: { taste: 2 } }
+          ]
+        },
+        {
+          id: 'Q14', mod: 'M2', type: 'nitpick',
+          title: '文本挑刺 #02：下面这句互动台词，哪一点最让你觉得“差了点意思”？',
+          excerpt: '“乖，听话，这件事交给我处理就好，你什么都不用操心。”',
+          options: [
+            { text: '听着像居高临下安排工作，缺了“哪怕你搞砸了我也在”的平等松弛感', w: { harbor: 3, rival: 2 }, ax: { distance: 2, power: 1 }, nitpick: 'boundary', claim: 'equal' },
+            { text: '太温和太像正经长辈了，缺少一点危险感、私心或隐藏的交换条件', w: { abyss: 4, chaos: 2 }, ax: { contrast: 3 }, nitpick: 'sharp', claim: 'dark', tag: '温柔台词背后的私心张力' },
+            { text: '“乖、听话”用得太随便！这种词必须配特定身份差或私密语境才够味', w: { uniform: 3, detail: 3, dom: 1 }, ax: { contrast: 2, taste: 2 }, nitpick: 'sharp', tag: '称呼的语境与门槛' },
+            { text: '没觉得有问题啊，甚至有点被戳到、觉得很安心', w: { sub: 4, harbor: 1 }, ax: { power: 2, distance: 1 }, nitpick: 'direct' }
+          ]
+        },
+        {
+          id: 'Q15', mod: 'M2', type: 'single',
+          title: '如果给你一份“关系浓度”滑块，你最舒服、最上头的状态是？',
+          options: [
+            { text: '浓稠到窒息的双向绑定：彼此是对方唯一的软肋和救命稻草', w: { symbio: 4, abyss: 2 }, ax: { distance: 3 }, claim: 'dark' },
+            { text: '温润恒温的日常陪伴：不需要惊天动地，但永远有回应、不消耗人', w: { harbor: 4 }, ax: { distance: 3 }, claim: 'wholesome' },
+            { text: '隔着半步的克制凝视：保持神秘与体面，留白比全盘托出更迷人', w: { gaze: 4, retro: 1 }, ax: { distance: 3 } },
+            { text: '忽冷忽热的智性拉扯：时而并肩作战，时而针锋相对', w: { rival: 3, chaos: 2 }, ax: { power: 2, taste: 1 } }
+          ]
+        },
+        {
+          id: 'Q16', mod: 'M2', type: 'single',
+          title: '当你发现一个温柔体面的人，背地里其实藏着一丝偏执、独占欲或阴暗私心时，你会？',
+          options: [
+            { text: '原地升天！只要不真的越过底线，这种“糖衣下的深渊”太迷人了', w: { abyss: 4, crack: 2 }, ax: { contrast: 3 }, claim: 'dark' },
+            { text: '很刺激，但我想反过来试探甚至驯服TA的这股执念', w: { dom: 3, rival: 2 }, ax: { power: 3 } },
+            { text: '拉响警报：纸面上看看还行，现实里遇到我立刻拉黑跑路', w: { harbor: 3, gaze: 2 }, ax: { distance: 2 }, split: 2, claim: 'wholesome' },
+            { text: '看这股私心的来历合不合理，如果背后有宿命般的创伤会很戳我', w: { symbio: 3, retro: 2 }, ax: { distance: 2, taste: 1 } }
+          ]
+        },
+        {
+          id: 'Q17', mod: 'M2', type: 'nitpick',
+          title: '文本挑刺 #03：看下面这段“战损/脆弱”描写，你觉得哪里最不对劲？',
+          excerpt: '“TA 浑身是伤地倒在雨里，却立刻抬头大喊：‘别管我，你快走，我一个人能行！’”',
+          options: [
+            { text: '太直白太像老套热血漫了——真正戳人的脆弱应该是咬牙硬撑、嘴上不说，只从发抖的指尖露馅', w: { detail: 4, crack: 3 }, ax: { taste: 3, contrast: 2 }, nitpick: 'sharp', tag: '克制不言的微表情脆弱' },
+            { text: '怎么还让人走啊？这里应该趁机把人拉进怀里强势兜底，或者反过来死死拽住对方衣角', w: { symbio: 3, dom: 2, sub: 1 }, ax: { distance: 2, power: 1 }, nitpick: 'sharp' },
+            { text: '经典永不过时！带点痛感和牺牲感的雨夜桥段，我其实挺吃这一套的', w: { retro: 4, symbio: 1 }, ax: { taste: 3 }, nitpick: 'direct' },
+            { text: '大暴雨还站着喊台词不先去医院吗，我满脑子都是现实逻辑', w: { harbor: 2, chaos: 2, gaze: 1 }, ax: { distance: 1, taste: 1 }, nitpick: 'boundary' }
+          ]
+        },
+        {
+          id: 'Q18', mod: 'M2', type: 'disgust',
+          title: '布尔迪厄排雷 #02：以下哪种“表白方式”最让你脚趾抠地？',
+          options: [
+            { text: '大庭广众搞轰动仪式，用围观人群制造道德压力逼人答应', w: { gaze: 3, detail: 2, harbor: 2 }, ax: { distance: 2, taste: 1 }, tag: '公开仪式与社交施压' },
+            { text: '把所有深情用大白话全喊出来，毫无留白、暗示和张力', w: { detail: 3, crack: 2, retro: 2 }, ax: { taste: 3, contrast: 1 }, tag: '毫无留白的大白话直白' },
+            { text: '拐弯抹角阴阳怪气，死活不肯痛快给一句准话', w: { harbor: 3, dom: 2 }, ax: { distance: 2, power: 1 }, tag: '阴阳怪气不给准话' },
+            { text: '照本宣科背诵全网烂大街的土味情话，毫无个人灵魂', w: { chaos: 3, rival: 2, uniform: 1 }, ax: { taste: 3 }, tag: '烂大街流水线情话' }
+          ]
+        },
+
+        // ---------------- M3: 权力与关系微观动态 (14 题: Q19-Q32) ----------------
+        {
+          id: 'Q19', mod: 'M3', type: 'single',
+          title: '同样是“控制欲”，哪一种表现形式最能让你心跳加速？',
+          options: [
+            { text: '规则型：不动声色定好清晰边界，温和却不容置疑地要求遵守', w: { dom: 3, sub: 2, uniform: 2 }, ax: { power: 3, contrast: 1 } },
+            { text: '保护型：嘴上不凶，但提前把所有风险和麻烦替你扫清', w: { sub: 3, harbor: 2 }, ax: { power: 2, distance: 1 } },
+            { text: '博弈型：步步紧逼试探你的底线，同时期待你漂亮地反将一军', w: { rival: 4, dom: 1 }, ax: { power: 3 } },
+            { text: '情绪型：表面顺从你，暗地里用愧疚感或示弱让你心甘情愿留下来', w: { abyss: 4, chaos: 1 }, ax: { contrast: 2, power: 2 }, claim: 'dark' }
+          ]
+        },
+        {
+          id: 'Q20', mod: 'M3', type: 'single',
+          title: '当对方在你面前第一次“认输”或“低头”时，你最想看到的画面是？',
+          options: [
+            { text: 'TA 明明不甘心、耳根泛红，却还是乖乖照着你的意思做了', w: { dom: 4, crack: 2 }, ax: { power: 3, contrast: 1 } },
+            { text: '对方平时高不可攀，这一刻却只为你收起锋芒、放低姿态', w: { crack: 3, sub: 1, uniform: 2 }, ax: { contrast: 3 } },
+            { text: 'TA 笑着承认这局算你赢，但眼神里写着“下一局我一定会赢回来”', w: { rival: 4 }, ax: { power: 3 } },
+            { text: '其实我不太爱看人被迫认输，我更喜欢两个人都舒舒服服的', w: { harbor: 3, gaze: 1 }, ax: { distance: 2 }, claim: 'wholesome' }
+          ]
+        },
+        {
+          id: 'Q21', mod: 'M3', type: 'nitpick',
+          title: '文本挑刺 #04：下面这段“年上/上位者安抚”描写，你觉得哪里最拉胯？',
+          excerpt: '“对方揉了揉你的头发，笑着说：‘小笨蛋，怎么连这点事都做不好，以后还是全听我的吧。’”',
+          options: [
+            { text: '“小笨蛋”瞬间把我送走！真正的上位者靠笃定气场让人信服，不用贬低智商来显得自己强', w: { sub: 3, uniform: 3, detail: 2 }, ax: { power: 2, contrast: 2 }, nitpick: 'sharp', tag: '贬低智商的爹味台词' },
+            { text: '太宠溺太轻飘飘了，不如冷着脸替你收拾完烂摊子，再淡淡补一句“下不为例”', w: { crack: 3, dom: 2, abyss: 1 }, ax: { contrast: 2, power: 2 }, nitpick: 'sharp' },
+            { text: '凭什么“全听你的”？这里我只想直接怼回去', w: { rival: 4, dom: 1 }, ax: { power: 3 }, nitpick: 'boundary', claim: 'equal' },
+            { text: '虽然有点土，但如果对方真的能把烂摊子全兜住，我其实能忍', w: { sub: 3, harbor: 2 }, ax: { power: 1, distance: 1 }, nitpick: 'direct' }
+          ]
+        },
+        {
+          id: 'Q22', mod: 'M3', type: 'single',
+          title: '关于“称呼里的权力差”（例如叫老师/长官/前辈，或被直呼全名/起专属昵称），你最吃哪一口？',
+          options: [
+            { text: '平时客客气气叫头衔，私下情绪上头时突然被直呼全名', w: { uniform: 4, crack: 2 }, ax: { contrast: 3 } },
+            { text: '喜欢听对方带着一点无奈或纵容，叫我专属的短称', w: { sub: 3, harbor: 2 }, ax: { power: 1, distance: 2 } },
+            { text: '喜欢自己掌握叫法的主动权，故意用带着挑衅或亲昵的称呼逗对方破防', w: { dom: 3, rival: 3 }, ax: { power: 3 } },
+            { text: '称呼无所谓，我更在意说话时的语气停顿和眼神', w: { detail: 3, gaze: 1 }, ax: { taste: 2 } }
+          ]
+        },
+        {
+          id: 'Q23', mod: 'M3', type: 'single',
+          title: '在权力天平轻微倾斜的关系里，什么最能决定你“上头”还是“反胃”？',
+          options: [
+            { text: '底层是否绝对自愿与信任：没有安全感托底的掌控全是垃圾', w: { sub: 3, dom: 2, harbor: 2 }, ax: { power: 2, distance: 2 } },
+            { text: '双方的智力与格调：强者要有强者的体面，低位者也要有风骨', w: { rival: 3, uniform: 2, detail: 2 }, ax: { power: 2, taste: 2 } },
+            { text: '越界的禁忌感：只要停留在想象/作品里，越危险失衡反而越带感', w: { abyss: 3, chaos: 3 }, ax: { contrast: 2, taste: 2 }, split: 2, claim: 'dark' },
+            { text: '我根本不吃权力倾斜，任何上下级感都会让我迅速失去兴致', w: { harbor: 3, symbio: 1 }, ax: { distance: 2 }, claim: 'equal' }
+          ]
+        },
+        {
+          id: 'Q24', mod: 'M3', type: 'single',
+          title: '如果两人在一件事上产生激烈分歧，哪种收场方式最戳你？',
+          options: [
+            { text: '你冷静拆解逻辑，把对方说得哑口无言，最后由你拍板收尾', w: { dom: 4, rival: 1 }, ax: { power: 3 } },
+            { text: '双方互不相让吵到最凶时，反而突然看穿了彼此最深的在意', w: { rival: 3, symbio: 3 }, ax: { power: 2, distance: 2 } },
+            { text: '对方寸步不让地压住局面，事后却默默把最照顾你的方案塞给你', w: { sub: 3, crack: 2 }, ax: { power: 2, contrast: 2 } },
+            { text: '谁都不摆脸色，坐下来心平气和把问题拆开解决完', w: { harbor: 4 }, ax: { distance: 3 }, claim: 'wholesome' }
+          ]
+        },
+        {
+          id: 'Q25', mod: 'M3', type: 'nitpick',
+          title: '文本挑刺 #05：看下面这段“强强对峙”台词，你觉得哪里最出戏？',
+          excerpt: '“两个死对头拔枪相向，A 突然深情地说：‘其实我做这一切，都是为了保护你。’B 瞬间红了眼眶放下了枪。”',
+          options: [
+            { text: '太快缴械了！真正的死对头哪怕听见真相，也该冷笑着先扣一枪擦过对方耳畔再算账', w: { rival: 4, detail: 2 }, ax: { power: 3, taste: 1 }, nitpick: 'sharp', tag: '强强对峙的硬核拉扯感' },
+            { text: '把宿敌动机强行洗成“为你好”太降格调了，我就要他们各怀鬼胎又彼此吸引', w: { abyss: 3, chaos: 3 }, ax: { contrast: 2, taste: 2 }, nitpick: 'sharp', claim: 'dark' },
+            { text: '“为了保护你”这种经典台词虽然老，但只要前面虐得够狠，我还是会心软', w: { retro: 4, symbio: 2 }, ax: { taste: 2, distance: 1 }, nitpick: 'direct' },
+            { text: '这两人早干嘛去了，有话不能好好说非要拿枪指着吗', w: { harbor: 3 }, ax: { distance: 2 }, nitpick: 'boundary', claim: 'wholesome' }
+          ]
+        },
+        {
+          id: 'Q26', mod: 'M3', type: 'single',
+          title: '你对“驯服一匹烈马”和“被一个狠人唯独温柔对待”，更偏向哪一种叙事？',
+          options: [
+            { text: '驯服烈马：享受对方野性难驯，却唯独肯向我俯首的成就感', w: { dom: 4, rival: 1 }, ax: { power: 3 } },
+            { text: '狠人唯独对我温柔：全世界都怕TA，只有我知道TA的软肋与偏心', w: { abyss: 3, sub: 2, symbio: 1 }, ax: { contrast: 2, power: 1 } },
+            { text: '互为驯服：我们都在试图拿捏对方，结果双双栽进彼此手里', w: { rival: 4, symbio: 1 }, ax: { power: 3 } },
+            { text: '都不太吃，两个本来就善良体面的人好好相处就够动人了', w: { harbor: 3, gaze: 1 }, ax: { distance: 2 }, claim: 'wholesome' }
+          ]
+        },
+        {
+          id: 'Q27', mod: 'M3', type: 'disgust',
+          title: '布尔迪厄排雷 #03：在带有权力张力的关系里，以下哪种行为是你的绝对死穴？',
+          options: [
+            { text: '在外人面前不给留体面，靠羞辱贬低来彰显权威', w: { uniform: 3, crack: 2, sub: 2 }, ax: { contrast: 2, power: 1 }, tag: '公开羞辱破坏体面' },
+            { text: '没有实力支撑的“空壳控制欲”，管得宽又扛不住事', w: { sub: 3, rival: 3 }, ax: { power: 3 }, tag: '无能的空壳控制欲' },
+            { text: '单方面索取服从，却对对方的情绪和底线完全视而不见', w: { dom: 2, harbor: 3, symbio: 2 }, ax: { distance: 2, power: 1 }, tag: '漠视底线的单向索取' },
+            { text: '雷声大雨点小：铺垫半天危险氛围，最后变成乖巧道歉求原谅', w: { abyss: 3, chaos: 3 }, ax: { contrast: 2, taste: 2 }, tag: '虎头蛇尾强行变乖' }
+          ]
+        },
+        {
+          id: 'Q28', mod: 'M3', type: 'single',
+          title: '如果对方在你面前犯了个小错、明显心虚但还在强装镇定，你的第一反应是？',
+          options: [
+            { text: '故意不点破，笑着慢慢逗TA，看TA什么时候自己撑不住坦白', w: { dom: 4, detail: 1 }, ax: { power: 3 } },
+            { text: '觉得这个强装镇定的瞬间太可爱了，心里疯狂截图保存', w: { crack: 4, detail: 2 }, ax: { contrast: 3 } },
+            { text: '顺手帮TA圆过去，不让TA下不来台', w: { harbor: 3, uniform: 1 }, ax: { distance: 2 } },
+            { text: '暗暗记一笔，留着下次博弈的时候当筹码反击', w: { rival: 3, abyss: 2 }, ax: { power: 2, contrast: 1 } }
+          ]
+        },
+        {
+          id: 'Q29', mod: 'M3', type: 'single',
+          title: '面对“年上引导感”与“年下直球/狼狗感”，你的直觉天平倾向哪边？',
+          options: [
+            { text: '明显偏年上：阅历、从容和不动声色的掌控力无可替代', w: { sub: 3, uniform: 2, crack: 1 }, ax: { power: 2, contrast: 1 } },
+            { text: '明显偏年下：带着点冲劲、渴望被认可又隐隐想反客为主的劲儿', w: { dom: 3, abyss: 1, rival: 1 }, ax: { power: 2 } },
+            { text: '同龄势均力敌最好，不需要年龄差带来的天然位差', w: { rival: 3, harbor: 2, symbio: 1 }, ax: { power: 1, distance: 2 } },
+            { text: '反转才最香：年龄小但气场极强，或者年龄大却只对我露怯', w: { crack: 3, chaos: 3 }, ax: { contrast: 3, taste: 1 } }
+          ]
+        },
+        {
+          id: 'Q30', mod: 'M3', type: 'nitpick',
+          title: '文本挑刺 #06：下面这段“暗黑占有欲”描写，哪里让你觉得火候不对？',
+          excerpt: '“TA 笑着把钥匙扔出窗外，说：‘从今天起，你哪儿也别想去，只能看着我。’”',
+          options: [
+            { text: '扔钥匙太物理太降智了！高阶的占有欲应该是让人心甘情愿自己走进笼子', w: { abyss: 4, dom: 3 }, ax: { contrast: 2, power: 3 }, nitpick: 'sharp', claim: 'dark', tag: '心理拿捏而非物理强迫' },
+            { text: '这已经触发我的现实警报了，不管什么语境看着都只觉得想报警', w: { harbor: 4, gaze: 1 }, ax: { distance: 3 }, nitpick: 'boundary', claim: 'wholesome' },
+            { text: '如果前面铺垫了极深的绝望和执念，这种孤注一掷的疯感我其实吃得下', w: { symbio: 3, retro: 2, abyss: 2 }, ax: { distance: 1, contrast: 2 }, nitpick: 'direct', claim: 'dark' },
+            { text: '笑得太张扬了，不如面无表情、礼貌地替你锁上门再泡杯热茶更有压迫感', w: { uniform: 3, detail: 3, crack: 1 }, ax: { contrast: 3, taste: 2 }, nitpick: 'sharp', tag: '礼貌克制的阴森压迫感' }
+          ]
+        },
+        {
+          id: 'Q31', mod: 'M3', type: 'single',
+          title: '在亲密互动里，你更受不了“对方太顺从没有主见”，还是“对方太强势不听商量”？',
+          options: [
+            { text: '更受不了太顺从：像打在棉花上，毫无回应和博弈的乐趣', w: { rival: 4, dom: 1 }, ax: { power: 3 } },
+            { text: '更受不了太强势不商量：掌控可以，但不尊重我绝对不行', w: { harbor: 3, dom: 2 }, ax: { distance: 2, power: 1 } },
+            { text: '如果对方够聪明靠谱，强势不商量我反而觉得省心带感', w: { sub: 4 }, ax: { power: 3 } },
+            { text: '看反差：平时强势到极点的人，在关键时刻突然全听我的才绝杀', w: { crack: 3, dom: 2 }, ax: { contrast: 3 } }
+          ]
+        },
+        {
+          id: 'Q32', mod: 'M3', type: 'single',
+          title: '最后确认一下权力轴：如果必须用一个词形容你最理想的关系张力，你选？',
+          options: [
+            { text: '驯服与掌心', w: { dom: 4 }, ax: { power: 3 } },
+            { text: '托付与秩序', w: { sub: 4 }, ax: { power: 3 } },
+            { text: '拉扯与共振', w: { rival: 4 }, ax: { power: 3 } },
+            { text: '平等与松弛', w: { harbor: 3, gaze: 1 }, ax: { distance: 3 } }
+          ]
+        },
+
+        // ---------------- M4: 符号、感官与身份意象 (14 题: Q33-Q46) ----------------
+        {
+          id: 'Q33', mod: 'M4', type: 'multi', maxSelect: 2,
+          title: '感官标签池（限选 2 项）：以下 6 个微观细节里，哪 2 个最容易让你瞬间破防？',
+          hint: '请选择最戳你的 2 项，选满后点击下方确认。',
+          options: [
+            { text: '一向整齐严谨的人，领带微松、袖口挽起或发丝凌乱的一刻', w: { uniform: 3, crack: 2 }, ax: { contrast: 2 }, tag: '严谨外壳的微小凌乱' },
+            { text: '话说到一半突然停顿、移开视线又忍不住看回来的克制眼神', w: { detail: 3, gaze: 2 }, ax: { taste: 2, distance: 1 }, tag: '欲言又止的视线停顿' },
+            { text: '声音突然压低半个度，带着轻微沙哑或无奈叹息的语调', w: { detail: 3, sub: 1 }, ax: { taste: 2 }, tag: '压低半度的沙哑声线' },
+            { text: '在所有人面前冷若冰霜，唯独转头看你时眼神肉眼可见软化', w: { crack: 3, abyss: 1 }, ax: { contrast: 2 }, tag: '唯独对你的态度双标' },
+            { text: '带着一点痛感或疲惫，却依然维持礼貌和体面的硬撑姿态', w: { retro: 3, crack: 2 }, ax: { taste: 2, contrast: 1 }, tag: '疲惫中硬撑的体面' },
+            { text: '毫无防备的日常小习惯：睡眼惺忪、认真做饭或自然递过来的外套', w: { harbor: 3, symbio: 1 }, ax: { distance: 2 }, tag: '松弛温暖的日常烟火' }
+          ]
+        },
+        {
+          id: 'Q34', mod: 'M4', type: 'single',
+          title: '戈夫曼把人生分为“前台表演”和“后台真实”。你最迷恋哪种前后台组合？',
+          options: [
+            { text: '前台禁欲理智、一丝不苟；后台情绪暗涌、只在你面前松动', w: { crack: 4, uniform: 1 }, ax: { contrast: 3 } },
+            { text: '前台温柔和善、无害体面；后台精于算计、占有欲极强', w: { abyss: 4 }, ax: { contrast: 3 }, claim: 'dark' },
+            { text: '前台锋芒毕露、谁都不服；后台其实很讲义气、容易在细节上心软', w: { rival: 3, crack: 2 }, ax: { power: 2, contrast: 2 } },
+            { text: '前后台高度一致，表里如一的真诚对我来说比反差更珍贵', w: { harbor: 4, symbio: 1 }, ax: { distance: 3 }, claim: 'wholesome' }
+          ]
+        },
+        {
+          id: 'Q35', mod: 'M4', type: 'nitpick',
+          title: '文本挑刺 #07：看下面这段“禁欲精英破防”描写，你觉得哪里最毁氛围？',
+          excerpt: '“平时滴酒不沾、高冷寡言的精英，喝了一杯红酒后立刻扑上来哭着说自己其实一直很寂寞。”',
+          options: [
+            { text: '太快太廉价了！一杯红酒就崩盘算什么禁欲，至少得撑到酒醒前那句欲言又止才够味', w: { crack: 4, detail: 3 }, ax: { contrast: 3, taste: 2 }, nitpick: 'sharp', tag: '克制到极限的慢热破防' },
+            { text: '哭诉寂寞太像卖惨了，精英破防应该是理性还在运转，只是手怎么都松不开', w: { uniform: 3, crack: 3, abyss: 1 }, ax: { contrast: 3 }, nitpick: 'sharp', tag: '理性尚存的失控感' },
+            { text: '只要前面确实憋得够久，酒后吐真言这种经典桥段我挺吃的', w: { retro: 3, symbio: 2 }, ax: { taste: 2 }, nitpick: 'direct' },
+            { text: '喝醉了情绪不稳定，我第一反应是赶紧给TA倒杯温水扶去睡觉', w: { harbor: 3, dom: 1 }, ax: { distance: 2 }, nitpick: 'boundary' }
+          ]
+        },
+        {
+          id: 'Q36', mod: 'M4', type: 'single',
+          title: '以下四种视觉/氛围意象，哪一个最能精准击中你的审美中枢？',
+          options: [
+            { text: '雨夜、旧书馆、孤灯、未寄出的信与克制的告别', w: { retro: 4, gaze: 2 }, ax: { taste: 3, distance: 1 } },
+            { text: '冷色调会议室、玻璃幕墙、金丝眼镜与西装褶皱里的暗涌', w: { uniform: 4, crack: 2 }, ax: { contrast: 3 } },
+            { text: '午后暖光、厨房热气、凌乱沙发与不用说话也很安心的静谧', w: { harbor: 4 }, ax: { distance: 3 } },
+            { text: '废墟、霓虹、镜面迷宫、带点危险与荒诞色彩的超现实空间', w: { chaos: 4, abyss: 2 }, ax: { taste: 3, contrast: 1 } }
+          ]
+        },
+        {
+          id: 'Q37', mod: 'M4', type: 'single',
+          title: '关于“病弱 / 战损 / 易碎感”元素，你的真实态度是？',
+          options: [
+            { text: '极度吃“美强惨”——强悍外壳下藏着旧伤和隐忍，但绝不能真弱鸡', w: { retro: 3, crack: 3, symbio: 1 }, ax: { contrast: 2, taste: 2 } },
+            { text: '喜欢那种让人产生强烈保护欲、想把TA护在身后的脆弱瞬间', w: { dom: 3, symbio: 2 }, ax: { power: 2, distance: 1 } },
+            { text: '不太吃病弱，我更喜欢生命力旺盛、健康挺拔、精神状态稳定的对象', w: { harbor: 3, rival: 2 }, ax: { distance: 2, power: 1 } },
+            { text: '如果是带着疯感或诡异美学的病态感，反而很戳我的小众神经', w: { abyss: 3, chaos: 3 }, ax: { contrast: 2, taste: 2 }, claim: 'dark' }
+          ]
+        },
+        {
+          id: 'Q38', mod: 'M4', type: 'nitpick',
+          title: '文本挑刺 #08：下面这段“细节心动”描写，你觉得哪一处写得最糟糕？',
+          excerpt: '“TA 的眼神里流露出三分冷漠、三分克制、三分深情和一分漫不经心，仿佛看透了世间一切。”',
+          options: [
+            { text: '扇形统计图式描写笑死我了！真正的细节是写“睫毛垂下”或“指节收紧”，不是直接报情绪配方', w: { detail: 4, uniform: 1 }, ax: { taste: 3 }, nitpick: 'sharp', tag: '拒绝扇形图式粗糙描写' },
+            { text: '全篇在硬凹高冷逼格，毫无真实活人感，看着太端着了', w: { harbor: 3, rival: 2 }, ax: { distance: 2, taste: 1 }, nitpick: 'boundary' },
+            { text: '其实十年前古早网文我就爱看这种中二华丽的排比，有点怀念', w: { retro: 4 }, ax: { taste: 3 }, nitpick: 'direct', era: 'retro' },
+            { text: '如果这是用来反讽一个装深沉的搞笑角色，那这种荒诞感反而挺神', w: { chaos: 4 }, ax: { taste: 3 }, nitpick: 'sharp' }
+          ]
+        },
+        {
+          id: 'Q39', mod: 'M4', type: 'multi', maxSelect: 2,
+          title: '身份符号池（限选 2 项）：以下 6 种带“制度/角色光环”的人设原型，你最容易对哪 2 个多看两眼？',
+          hint: '请选择最吸引你的 2 项。',
+          options: [
+            { text: '冷静严谨的专业人士（医生 / 学者 / 法官 / 建筑师）', w: { uniform: 3, crack: 2 }, ax: { contrast: 2 }, tag: '专业权威光环' },
+            { text: '站在规则边缘的危险分子（宿敌 / 卧底 / 反派谋士）', w: { abyss: 3, rival: 2 }, ax: { contrast: 2, power: 1 }, tag: '越界反派张力' },
+            { text: '带着神性或宿命感的高岭之花（祭司 / 守望者 / 孤高天才）', w: { gaze: 3, retro: 2 }, ax: { distance: 2, taste: 1 }, tag: '高岭之花神性' },
+            { text: '游刃有余的幕后操盘手（导师 / 掌权者 / 冷静指挥官）', w: { sub: 3, dom: 1 }, ax: { power: 2 }, tag: '幕后掌权者' },
+            { text: '在烟火日常里把一切打理妥帖的可靠同行者', w: { harbor: 3, symbio: 1 }, ax: { distance: 2 }, tag: '可靠烟火同行者' },
+            { text: '难以被定义、游走在常规逻辑之外的怪人或异类', w: { chaos: 3, detail: 1 }, ax: { taste: 2 }, tag: '非典型异类' }
+          ]
+        },
+        {
+          id: 'Q40', mod: 'M4', type: 'single',
+          title: '在声音、文字措辞、眼神微表情、整体气场这四个通道里，哪一个最先击穿你的防线？',
+          options: [
+            { text: '文字措辞与说话方式：一句话的遣词造句和分寸感就能让我瞬间上头或下头', w: { detail: 4, uniform: 2 }, ax: { taste: 3 } },
+            { text: '声音与呼吸节奏：声线、停顿、笑声里的情绪颗粒度最致命', w: { detail: 3, sub: 2, crack: 1 }, ax: { taste: 2, contrast: 1 } },
+            { text: '眼神与肢体微表情：嘴上说的话可以骗人，但下意识的目光骗不了人', w: { crack: 3, gaze: 2, symbio: 1 }, ax: { contrast: 2, distance: 1 } },
+            { text: '整体气场与压迫/包裹感：一走近就能感受到的磁场和能量', w: { dom: 2, sub: 2, rival: 2 }, ax: { power: 3 } }
+          ]
+        },
+        {
+          id: 'Q41', mod: 'M4', type: 'nitpick',
+          title: '文本挑刺 #09：下面这段“古早深情告白”台词，你第一眼觉得哪里有问题？',
+          excerpt: '“即便与全世界为敌，我也只要你一个人——你是我唯一的救赎。”',
+          options: [
+            { text: '“救赎”“与世界为敌”太重太悬浮了，不如一句“下雨了，我在楼下等你”实在', w: { harbor: 4, detail: 2 }, ax: { distance: 2, taste: 2 }, nitpick: 'boundary', claim: 'wholesome' },
+            { text: '词本身没问题，但必须是经历过真正绝境才配说，空口喊出来就显得很中二', w: { symbio: 3, detail: 3, retro: 1 }, ax: { taste: 2, distance: 2 }, nitpick: 'sharp', tag: '重量级台词必须配足铺垫' },
+            { text: '我就吃这种孤注一掷、对抗全世界的极端偏爱！直击心脏', w: { symbio: 4, abyss: 2, retro: 2 }, ax: { distance: 2, contrast: 1 }, nitpick: 'direct', claim: 'dark' },
+            { text: '如果对方是笑着轻描淡写说出这句话，比声嘶力竭喊出来更吓人也更带感', w: { abyss: 4, crack: 2 }, ax: { contrast: 3 }, nitpick: 'sharp', tag: '轻描淡写里的极致偏执' }
+          ]
+        },
+        {
+          id: 'Q42', mod: 'M4', type: 'single',
+          title: '你对“礼貌克制的疏离感”（比如始终保持社交距离、措辞考究、绝不逾矩）的感觉是？',
+          options: [
+            { text: '极度上头，满脑子都在想“TA 什么时候会为了我破一次例”', w: { crack: 4, uniform: 3 }, ax: { contrast: 3 } },
+            { text: '非常舒服，我就欣赏有边界感、不黏糊的体面人', w: { gaze: 4, detail: 1 }, ax: { distance: 3 } },
+            { text: '太端着了，我更想撕开这层客套看看底下藏着什么疯东西', w: { abyss: 3, dom: 2, chaos: 1 }, ax: { contrast: 2, power: 1 } },
+            { text: '只适合当朋友或远观，真谈感情还是希望热乎一点', w: { harbor: 3, symbio: 2 }, ax: { distance: 2 } }
+          ]
+        },
+        {
+          id: 'Q43', mod: 'M4', type: 'single',
+          title: '如果一个完美契合你审美的对象，突然露出一个“极其笨拙、接地气的小缺点”，你会？',
+          options: [
+            { text: '好感度暴涨！完美神像沾上一点人间烟火气才真正活了过来', w: { crack: 3, harbor: 3 }, ax: { contrast: 2, distance: 2 } },
+            { text: '得看是什么缺点：如果是可爱反差加分，如果是粗俗没品位瞬间下头', w: { detail: 3, uniform: 2 }, ax: { taste: 3 } },
+            { text: '略微滤镜碎裂——我其实更喜欢神像就高高待在神坛上', w: { gaze: 4, retro: 1 }, ax: { distance: 3 } },
+            { text: '立刻抓住这个小缺点拿来逗TA，太好玩了', w: { dom: 3, rival: 2 }, ax: { power: 2 } }
+          ]
+        },
+        {
+          id: 'Q44', mod: 'M4', type: 'nitpick',
+          title: '文本挑刺 #10：看下面这段“暧昧氛围”描写，你觉得哪里差了火候？',
+          excerpt: '“两人在昏暗的电梯里靠得很近，空气瞬间变得暧昧起来，心脏扑通扑通跳个不停。”',
+          options: [
+            { text: '“空气变得暧昧”“扑通扑通”全是空洞总结！不如写电梯数字跳动、呼吸声和没碰到的手背', w: { detail: 4, gaze: 2 }, ax: { taste: 3, distance: 1 }, nitpick: 'sharp', tag: '用具体感官替代情绪旁白' },
+            { text: '电梯偶遇太烂大街了，至少得加个“两人刚在会议上针锋相对完”的前情才有张力', w: { rival: 3, uniform: 3 }, ax: { power: 2, contrast: 2 }, nitpick: 'sharp' },
+            { text: '封闭空间近距离本身就够经典了，脑补一下画面我还是会心动', w: { retro: 3, sub: 1 }, ax: { taste: 2 }, nitpick: 'direct' },
+            { text: '电梯里太挤了我只想快点到一楼出去，完全没往暧昧那想', w: { harbor: 2, chaos: 2 }, ax: { distance: 1 }, nitpick: 'neutral' }
+          ]
+        },
+        {
+          id: 'Q45', mod: 'M4', type: 'single',
+          title: '面对“纯洁/圣洁意象的坠落”与“泥潭中恶人的向上救赎”，你更吃哪一条线？',
+          options: [
+            { text: '高洁者为爱/为执念沾染尘埃、打破戒律——神明坠落最绝杀', w: { crack: 4, uniform: 2, abyss: 2 }, ax: { contrast: 3 } },
+            { text: '恶人或边缘者在泥潭里被拉一把、只对你交付真心——救赎感拉满', w: { symbio: 4, retro: 2 }, ax: { distance: 2, taste: 2 } },
+            { text: '两者都吃，但前提是别把人写俗了、别强行道德说教', w: { chaos: 3, detail: 2 }, ax: { taste: 3 } },
+            { text: '都不太吃，两个正常好人互相照亮不是挺好的吗', w: { harbor: 4 }, ax: { distance: 3 }, claim: 'wholesome' }
+          ]
+        },
+        {
+          id: 'Q46', mod: 'M4', type: 'single',
+          title: '你觉得自己挑选“心头好”的标准，更接近以下哪一种社会学姿态？',
+          options: [
+            { text: '严苛米其林评审：对细节、节奏、逻辑有极高洁癖，宁缺毋滥', w: { detail: 4, uniform: 1 }, ax: { taste: 3 } },
+            { text: '复古胶片收藏家：偏爱经得起时间检验的经典情感结构与宿命感', w: { retro: 4, gaze: 1 }, ax: { taste: 3 } },
+            { text: '暗巷猎奇漫游者：大众越觉得奇怪、小众、反常的组合，我越想尝一口', w: { chaos: 4, abyss: 2 }, ax: { taste: 3 } },
+            { text: '随缘体验派：不设太多条条框框，戳中当下情绪状态的就是好东西', w: { harbor: 2, symbio: 2 }, ax: { distance: 2 } }
+          ]
+        },
+
+        // ---------------- M5: 心理代偿与排雷边界 (12 题: Q47-Q58) ----------------
+        {
+          id: 'Q47', mod: 'M5', type: 'single',
+          title: '实话实说：你最上头的 XP，有多少比例是在“代偿现实生活里缺失的东西”？',
+          options: [
+            { text: '比例极高：现实里我太懂事、太累，所以极度渴望在偏好里被兜底或彻底失控', w: { sub: 3, harbor: 2, abyss: 2 }, ax: { distance: 2, contrast: 1 }, fat: 10 },
+            { text: '刚好相反：现实里我很压抑克制，所以偏好里充满掌控感、越界或混沌', w: { dom: 3, chaos: 3 }, ax: { power: 2, taste: 2 }, split: 2 },
+            { text: '不算代偿，更像是某种纯粹的审美艺术欣赏，跟我现实生活两码事', w: { gaze: 4, detail: 2 }, ax: { distance: 3, taste: 1 }, split: 3 },
+            { text: '其实没那么复杂，现实和精神世界我喜欢的都是同一种真诚与共鸣', w: { symbio: 3, harbor: 2, rival: 1 }, ax: { distance: 2 }, split: -2 }
+          ]
+        },
+        {
+          id: 'Q48', mod: 'M5', type: 'disgust',
+          title: '布尔迪厄排雷 #04：在长期关系或长篇叙事里，哪种走向最让你瞬间弃坑？',
+          options: [
+            { text: '在一起之后立刻失去拉扯和张力，变成流水账式的无聊日常', w: { rival: 3, gaze: 3, chaos: 2 }, ax: { power: 1, distance: 2 }, tag: '确认关系后张力归零' },
+            { text: '明明能一句话说清的误会，硬拖几十回合搞虐心内耗', w: { harbor: 4, detail: 2 }, ax: { distance: 2, taste: 1 }, tag: '为虐而虐的降智误会' },
+            { text: '原本极具个性的危险/高冷角色，谈恋爱后被彻底磨平棱角变成普通人', w: { abyss: 3, crack: 3, uniform: 1 }, ax: { contrast: 3 }, tag: '恋爱后磨平人物棱角' },
+            { text: '虎头蛇尾、草率收场，把前期铺垫的宿命感和重量感全毁了', w: { retro: 3, symbio: 3 }, ax: { taste: 2, distance: 2 }, tag: '毁掉宿命感的草率收尾' }
+          ]
+        },
+        {
+          id: 'Q49', mod: 'M5', type: 'single',
+          title: '假设你非常喜欢的那个对象/角色真的穿越到你现实生活里、天天和你合租，你的真实反应是？',
+          options: [
+            { text: '求之不得！最好明天就来，光想想日常互动我就开始笑了', w: { harbor: 4, symbio: 2, sub: 1 }, ax: { distance: 3 }, split: -3 },
+            { text: '救命，别太近！隔着屏幕、书页或一条街的距离刚刚好，住一起滤镜会碎', w: { gaze: 4, chaos: 2 }, ax: { distance: 3 }, split: 4 },
+            { text: '如果是危险/病态那款，我得先确认家门锁好没——纸片人归纸片人，现实我惜命', w: { abyss: 3, crack: 2 }, ax: { contrast: 2 }, split: 3 },
+            { text: '可以合租，但我得先和TA约法三章，看看谁能在生活里拿捏谁', w: { dom: 3, rival: 3 }, ax: { power: 3 }, split: 0 }
+          ]
+        },
+        {
+          id: 'Q50', mod: 'M5', type: 'nitpick',
+          title: '文本挑刺 #11：下面这段“纯爱日常”描写，你觉得哪里最让你觉得没内味？',
+          excerpt: '“周末下午，TA 突然说：‘我们去买菜做饭吧，我想和你过一辈子平淡的日子。’”',
+          options: [
+            { text: '“过一辈子平淡日子”说得太像台词了！真正戳人的日常是直接问“今晚吃番茄牛腩还是排骨”', w: { detail: 4, harbor: 2 }, ax: { taste: 2, distance: 2 }, nitpick: 'sharp', tag: '去口号化的真实生活细节' },
+            { text: '太素太像老年人养生了，好歹加点斗嘴、试探或者暗流涌动吧', w: { rival: 3, abyss: 2, chaos: 2 }, ax: { power: 1, contrast: 2 }, nitpick: 'sharp' },
+            { text: '没觉得有问题啊！平平淡淡一起买菜做饭就是我最向往的顶配浪漫', w: { harbor: 4, sub: 1 }, ax: { distance: 3 }, nitpick: 'direct', claim: 'wholesome' },
+            { text: '如果说这话的人前一天还在刀口舔血，那这种渴望平淡的反差瞬间就封神了', w: { crack: 3, symbio: 3, retro: 2 }, ax: { contrast: 2, distance: 2 }, nitpick: 'sharp', tag: '绝境反衬出的平淡渴望' }
+          ]
+        },
+        {
+          id: 'Q51', mod: 'M5', type: 'single',
+          title: '在亲密关系里，你对“占有欲与嫉妒”的态度最接近哪一条？',
+          options: [
+            { text: '一点点克制隐忍的吃醋极度加分——嘴上不说，行动上却暗戳戳把人拉回身边', w: { crack: 4, uniform: 2 }, ax: { contrast: 3 } },
+            { text: '喜欢浓烈直白的独占欲，那种“眼里只有我”的重量感让我安心', w: { symbio: 3, abyss: 3 }, ax: { distance: 2, contrast: 2 }, claim: 'dark' },
+            { text: '完全不需要嫉妒戏码，互相绝对信任、给彼此自由才是最舒服的', w: { harbor: 4, gaze: 2 }, ax: { distance: 3 }, claim: 'wholesome' },
+            { text: '我喜欢故意挑起一点点对方的嫉妒，再看TA怎么接招', w: { dom: 3, rival: 3 }, ax: { power: 3 } }
+          ]
+        },
+        {
+          id: 'Q52', mod: 'M5', type: 'disgust',
+          title: '布尔迪厄排雷 #05：以下哪种性格缺陷最能一秒摧毁你对一个人的所有滤镜？',
+          options: [
+            { text: '情绪极不稳定、动不动阴阳怪气让人猜心思', w: { harbor: 4, sub: 2 }, ax: { distance: 3 }, tag: '情绪失控与猜心内耗' },
+            { text: '审美粗糙、毫无分寸感，说话做事带着廉价油腻味', w: { detail: 4, uniform: 3, gaze: 1 }, ax: { taste: 3, contrast: 1 }, tag: '粗糙油腻与缺乏分寸' },
+            { text: '懦弱逃避、关键时刻把责任推得一干二净', w: { rival: 3, symbio: 3, sub: 2 }, ax: { power: 2, distance: 2 }, tag: '关键时刻懦弱逃避' },
+            { text: '过度顺从平庸，像个没有灵魂和欲望的提线木偶', w: { dom: 2, abyss: 3, chaos: 3 }, ax: { contrast: 2, taste: 2 }, tag: '毫无灵魂的平庸顺从' }
+          ]
+        },
+        {
+          id: 'Q53', mod: 'M5', type: 'single',
+          title: '如果一段极致的浪漫注定带着“遗憾 / BE（悲剧结局）”才能永远刻骨铭心，你会选？',
+          options: [
+            { text: '选 BE！圆满会随时间褪色，只有遗憾和未竟的宿命才能永恒', w: { retro: 4, gaze: 3 }, ax: { taste: 3, distance: 2 } },
+            { text: '滚，给我 HE！现实已经够苦了，至少在这里我要看他们好好的', w: { harbor: 4, symbio: 2 }, ax: { distance: 3 }, fat: 8 },
+            { text: '选 OE（开放结局）：留一点危险的余味和想象空间，比写死更高级', w: { detail: 3, rival: 2, chaos: 2 }, ax: { taste: 2, distance: 1 } },
+            { text: '看逻辑：如果角色性格注定走向毁灭，强行大团圆反而毁了美感', w: { abyss: 3, detail: 2, retro: 2 }, ax: { contrast: 2, taste: 2 } }
+          ]
+        },
+        {
+          id: 'Q54', mod: 'M5', type: 'single',
+          title: '在被误解、被孤立的低谷时刻，哪种陪伴方式最能直接击穿你的泪腺或防线？',
+          options: [
+            { text: '对方不问对错，直接站到你身前替你挡下所有风浪和指责', w: { symbio: 4, sub: 2 }, ax: { distance: 3, power: 1 } },
+            { text: '对方冷静帮你复盘破局，陪你把场子漂漂亮亮赢回来', w: { rival: 4, uniform: 1 }, ax: { power: 3 } },
+            { text: '对方什么大道理也不讲，只是安静坐在旁边给你倒杯热茶', w: { harbor: 4, gaze: 1 }, ax: { distance: 3 } },
+            { text: '对方轻声说“既然全世界都误解你，那就别管他们了，来我这边”', w: { abyss: 4, symbio: 2 }, ax: { contrast: 3 }, claim: 'dark' }
+          ]
+        },
+        {
+          id: 'Q55', mod: 'M5', type: 'nitpick',
+          title: '文本挑刺 #12：下面这段“白月光重逢”桥段，哪里让你觉得最出戏？',
+          excerpt: '“多年后重逢，曾经高不可攀的白月光一眼认出你，激动地跑过来把这些年的心事全倒了出来。”',
+          options: [
+            { text: '别跑啊也别全倒出来！白月光重逢应该先微微一怔、礼貌寒暄，等转身才露出一丝失态', w: { gaze: 4, crack: 3, detail: 2 }, ax: { distance: 3, contrast: 2 }, nitpick: 'sharp', tag: '重逢时的克制留白' },
+            { text: '白月光就该留在回忆里，一旦重逢话这么多，神性瞬间归零', w: { gaze: 4, retro: 2 }, ax: { distance: 3, taste: 1 }, nitpick: 'boundary' },
+            { text: '憋了这么多年终于重逢，直球把话说开、别再错过了其实挺爽的', w: { harbor: 3, symbio: 3 }, ax: { distance: 3 }, nitpick: 'direct' },
+            { text: '重逢如果变成“TA 这些年其实一直暗中注视着你”，瞬间从纯爱变阴湿，更香了', w: { abyss: 4, chaos: 2 }, ax: { contrast: 3 }, nitpick: 'sharp', claim: 'dark' }
+          ]
+        },
+        {
+          id: 'Q56', mod: 'M5', type: 'disgust',
+          title: '布尔迪厄排雷 #06：以下哪种“群友/网上的 XP 讨论风气”最让你想翻白眼？',
+          options: [
+            { text: '把什么复杂人物都粗暴贴成两三个廉价网红标签', w: { detail: 4, chaos: 2 }, ax: { taste: 3 }, tag: '粗暴贴廉价网红标签' },
+            { text: '动不动上纲上线做道德审判，连虚构偏好都要管', w: { abyss: 3, chaos: 3, gaze: 1 }, ax: { contrast: 2, taste: 2 }, tag: '对着虚构偏好搞道德审判' },
+            { text: '刻意卖惨炫耀“我有多变态多猎奇”，其实全是装出来的', w: { harbor: 2, rival: 2, uniform: 2 }, ax: { taste: 2 }, tag: '刻意装猎奇的表演欲' },
+            { text: '拉踩不同年代的审美，非要争出个高低贵贱', w: { retro: 3, harbor: 2 }, ax: { taste: 2, distance: 1 }, tag: '审美拉踩与鄙视链' }
+          ]
+        },
+        {
+          id: 'Q57', mod: 'M5', type: 'single',
+          title: '如果你被允许彻底诚实一次：你更想在喜欢的互动里获得“安全感”，还是“失控感”？',
+          options: [
+            { text: '100% 安全感：稳稳的幸福和被偏爱才是我真正的归宿', w: { harbor: 4, sub: 1 }, ax: { distance: 3 }, claim: 'wholesome' },
+            { text: '安全外壳里的轻微失控：底色必须靠谱，但过程要够刺激', w: { crack: 3, rival: 2, dom: 2 }, ax: { contrast: 2, power: 2 } },
+            { text: '纯粹的失控感与边界试探：越危险、越心跳加速越有活着的感觉', w: { abyss: 4, chaos: 3 }, ax: { contrast: 3, taste: 2 }, claim: 'dark' },
+            { text: '都不是，我追求的是“美感与余韵”——像看完一部顶级电影', w: { gaze: 3, retro: 3, detail: 2 }, ax: { taste: 3, distance: 2 } }
+          ]
+        },
+        {
+          id: 'Q58', mod: 'M5', type: 'single',
+          title: '面对“只有我一个人知道的隐秘角落”，你希望里面装的是什么？',
+          options: [
+            { text: '某个体面强者只对我暴露过的脆弱与依赖', w: { crack: 4, dom: 1 }, ax: { contrast: 3 } },
+            { text: '两个人共同扛过风暴后才懂的暗号与默契', w: { symbio: 4, rival: 1 }, ax: { distance: 3 } },
+            { text: '一段从未说破、也无需被现实打扰的绝美单向凝视', w: { gaze: 4, retro: 1 }, ax: { distance: 3 } },
+            { text: '一个绝不对外公开、离经叛道却让我无比愉悦的小众癖好', w: { chaos: 4, abyss: 2 }, ax: { taste: 3 } }
+          ]
+        },
+
+        // ---------------- M6: 矛盾核验与代际错位加赛 (12 题: Q59-Q70) ----------------
+        {
+          id: 'Q59', mod: 'M6', type: 'duel',
+          title: '极限二选一 #01：只能留一个，你把票投给哪一边？',
+          options: [
+            { text: '绝对掌控感：由你主导节奏，看对方一步步为你失守', w: { dom: 4, rival: 1 }, ax: { power: 3 } },
+            { text: '绝对被接管感：彻底交出方向盘，被一个游刃有余的人稳稳罩住', w: { sub: 4, harbor: 1 }, ax: { power: 3 } }
+          ]
+        },
+        {
+          id: 'Q60', mod: 'M6', type: 'duel',
+          title: '极限二选一 #02：以下两种“心动暴击”，哪一种后劲更大？',
+          options: [
+            { text: '高岭之花为你破戒：一贯克制体面的人，破例露出一丝失控与脆弱', w: { crack: 4, uniform: 2 }, ax: { contrast: 3 } },
+            { text: '势均力敌的宿敌交锋：旗鼓相当、针锋相对，却又最懂彼此软肋', w: { rival: 4, symbio: 1 }, ax: { power: 3 } }
+          ]
+        },
+        {
+          id: 'Q61', mod: 'M6', type: 'duel',
+          title: '极限二选一 #03：选一个你更无法割舍的底层滋味：',
+          options: [
+            { text: '温柔外壳下藏着一点危险、偏执与隐秘占有欲', w: { abyss: 4, chaos: 1 }, ax: { contrast: 3 }, claim: 'dark' },
+            { text: '毫无猜忌、情绪稳定、让你彻底卸下防备的低耗能偏爱', w: { harbor: 4, symbio: 1 }, ax: { distance: 3 }, claim: 'wholesome' }
+          ]
+        },
+        {
+          id: 'Q62', mod: 'M6', type: 'duel',
+          title: '极限二选一 #04：关于距离感，诚实选出你潜意识里更偏心的答案：',
+          options: [
+            { text: '隔着一层薄雾的克制凝视：留白、遗憾与不可得才是最高级的美', w: { gaze: 4, retro: 2 }, ax: { distance: 3 } },
+            { text: '彻底缠绕的宿命共生：穿过风雨、毫无保留地绑定在一起', w: { symbio: 4, abyss: 1 }, ax: { distance: 3 } }
+          ]
+        },
+        {
+          id: 'Q63', mod: 'M6', type: 'duel',
+          title: '极限二选一 #05：如果一个对象人设完美，但细节粗糙；另一个人设普通，但微表情和台词封神，你选？',
+          options: [
+            { text: '选细节封神！声线、眼神、停顿和文笔火候才是真正的命门', w: { detail: 4, crack: 1 }, ax: { taste: 3 } },
+            { text: '选人设与结构！身份差、关系张力对了，细节我可以自己脑补', w: { uniform: 3, retro: 2, dom: 1 }, ax: { contrast: 2, taste: 1 } }
+          ]
+        },
+        {
+          id: 'Q64', mod: 'M6', type: 'duel',
+          title: '极限二选一 #06（代际错位校准）：以下两种浪漫，你骨子里更认同哪一种？',
+          options: [
+            { text: '旧时代的重量感：慢热、克制、宿命感，爱一次像走过半个世纪', w: { retro: 4, symbio: 1 }, ax: { taste: 3 }, era: 'retro' },
+            { text: '新时代的解构感：反套路、直击情绪痛点、打破传统框架的新鲜体验', w: { chaos: 4, harbor: 1 }, ax: { taste: 3 }, era: 'new' }
+          ]
+        },
+        {
+          id: 'Q65', mod: 'M6', type: 'nitpick',
+          title: '终极文本挑刺 #13：下面这句话被很多人当成神仙语录，但你觉得它最致命的问题是？',
+          excerpt: '“我爱你，所以我愿意把我自己全部打碎，重塑成你喜欢的样子。”',
+          options: [
+            { text: '自我打碎太掉价了！失去主体性的人根本没魅力，我要的是势均力敌或有风骨的灵魂', w: { rival: 4, detail: 2, gaze: 1 }, ax: { power: 2, taste: 2 }, nitpick: 'sharp', tag: '拒绝失去主体性的卑微' },
+            { text: '听着好沉重好窒息，爱应该是让彼此更舒展，不是把自己捏碎', w: { harbor: 4 }, ax: { distance: 3 }, nitpick: 'boundary', claim: 'wholesome' },
+            { text: '如果是出于某种扭曲而极致的执念，这种自我毁灭式的交付其实有种病态美学', w: { abyss: 4, chaos: 2, symbio: 2 }, ax: { contrast: 3 }, nitpick: 'sharp', claim: 'dark' },
+            { text: '只要是对方心甘情愿、带着仪式感把主权交到我手里，我其实很吃这口', w: { dom: 4, sub: 1 }, ax: { power: 3 }, nitpick: 'direct', claim: 'dominant' }
+          ]
+        },
+        {
+          id: 'Q66', mod: 'M6', type: 'duel',
+          title: '极限二选一 #07：面对“制服/身份光环”与“混沌反常小众设定”，你更容易为哪一个熬夜？',
+          options: [
+            { text: '制度与身份光环：严谨礼仪与私密越界之间的精确错位感', w: { uniform: 4, crack: 2 }, ax: { contrast: 3 } },
+            { text: '混沌反常混搭：打破一切常规预期、别人根本猜不到走向的脑洞', w: { chaos: 4, abyss: 1 }, ax: { taste: 3 } }
+          ]
+        },
+        {
+          id: 'Q67', mod: 'M6', type: 'duel',
+          title: '极限二选一 #08：当你嘴上说“我其实挺正常的”时，你心里更清楚下面哪一句才是真话？',
+          options: [
+            { text: '“我真挺正常的，就是对细节、体面或安全感要求高了点”', w: { harbor: 2, detail: 3, gaze: 2 }, ax: { taste: 2, distance: 2 } },
+            { text: '“行吧我承认，我脑子里确实藏着点不太好直接发朋友圈的刺激东西”', w: { abyss: 3, chaos: 3, dom: 2 }, ax: { contrast: 2, power: 2 }, claim: 'dark' }
+          ]
+        },
+        {
+          id: 'Q68', mod: 'M6', type: 'nitpick',
+          title: '终极文本挑刺 #14：看下面这句“高冷者动心”的内心独白，哪一点最让你想帮作者重写？',
+          excerpt: '“我从未见过如此特别的人，TA 就像一束光，瞬间照亮了我灰暗的世界。”',
+          options: [
+            { text: '“像一束光照亮世界”是全网最偷懒的模板！请用具体的小事证明为什么TA特别', w: { detail: 4, uniform: 2 }, ax: { taste: 3 }, nitpick: 'sharp', tag: '痛恨“一束光”式偷懒模板' },
+            { text: '太快承认“照亮”了，高冷角色这时候应该先烦躁、否认、试图把对方推开才对', w: { crack: 4, rival: 2 }, ax: { contrast: 3, power: 1 }, nitpick: 'sharp', tag: '动心初期的否认与克制' },
+            { text: '虽然老套，但“绝境里的一束光”确实是救赎美学最稳妥的催泪弹', w: { symbio: 3, retro: 3 }, ax: { distance: 2, taste: 2 }, nitpick: 'direct' },
+            { text: '不如改暗黑点：“TA 闯进来弄乱了我的秩序，那干脆就别想再出去了”', w: { abyss: 4, dom: 2, chaos: 2 }, ax: { contrast: 3, power: 1 }, nitpick: 'sharp', claim: 'dark' }
+          ]
+        },
+        {
+          id: 'Q69', mod: 'M6', type: 'duel',
+          title: '极限二选一 #09：最后关头，你的 XP 开关更靠近“人（具体灵魂）”还是“结构（关系张力）”？',
+          options: [
+            { text: '更靠近具体灵魂与情感浓度：爱的是那种独一无二的共鸣与归属', w: { symbio: 3, harbor: 3, retro: 1 }, ax: { distance: 3 } },
+            { text: '更靠近关系结构与张力机制：权力差、反差感、博弈感对了瞬间就能燃', w: { dom: 2, sub: 2, rival: 2, crack: 2, uniform: 2 }, ax: { power: 2, contrast: 2 } }
+          ]
+        },
+        {
+          id: 'Q70', mod: 'M6', type: 'single',
+          title: '第 70 题终审：能一路被系统审到第 70 题，你此刻最想对这套社会学分类器说什么？',
+          options: [
+            { text: '说明我的品味颗粒度太高，普通标签根本装不下我', w: { detail: 3, chaos: 2 }, ax: { taste: 3 } },
+            { text: '我就知道我是个复杂矛盾的缝合怪，快把我的稀有报告交出来', w: { chaos: 4, abyss: 1 }, ax: { taste: 3 } },
+            { text: '其实我只是边做边认真挑刺，顺便看看你还能整出什么活', w: { rival: 2, crack: 2, detail: 2 }, ax: { contrast: 2 } },
+            { text: '不管结果是啥，做完这 70 题我觉得自己挺需要被好好安慰一下的', w: { harbor: 3, sub: 2, symbio: 1 }, ax: { distance: 2 } }
+          ]
+        }
+      ];
+
+      const Q_MAP = {};
+      QUESTIONS.forEach(function (q) { Q_MAP[q.id] = q; });
+
+      function idsByModule(mod) {
+        return QUESTIONS.filter(function (q) { return q.mod === mod; }).map(function (q) { return q.id; });
+      }
+
+      // ============================================================
+      // 3. STATE & ADAPTIVE ROUTING ENGINE
+      // ============================================================
+      const state = {
+        mode: 'adaptive',
+        queue: [],
+        history: [],
+        earlyStopOffered: false,
+        earlyStopDeclined: false,
+        deepMod1Queued: false,
+        deepMod2Queued: false,
+        chosenDeepMods: [],
+        m6Queued: false,
+        multiSelection: [],
+        lastResult: null
+      };
+
+      function resetState(mode) {
+        state.mode = mode;
+        state.history = [];
+        state.earlyStopOffered = false;
+        state.earlyStopDeclined = false;
+        state.deepMod1Queued = false;
+        state.deepMod2Queued = false;
+        state.chosenDeepMods = [];
+        state.m6Queued = false;
+        state.multiSelection = [];
+        state.lastResult = null;
+        if (mode === 'full') {
+          state.queue = QUESTIONS.map(function (q) { return q.id; });
+        } else {
+          state.queue = idsByModule('M1').concat(idsByModule('M2'));
+        }
+      }
+
+      function computeScores(history) {
+        const arch = {};
+        Object.keys(ARCHETYPES).forEach(function (k) { arch[k] = 0; });
+        const ax = { power: 0, contrast: 0, distance: 0, taste: 0 };
+        const eraVotes = { retro: 0, mid: 0, new: 0 };
+        let fatigue = 42;
+        let split = 0;
+        let nitpickSharp = 0;
+        let nitpickBoundary = 0;
+        let nitpickDirect = 0;
+        let nitpickTotal = 0;
+        const claims = { wholesome: 0, dark: 0, equal: 0, dominant: 0 };
+        const extraTriggers = [];
+        const extraDisgusts = [];
+
+        history.forEach(function (entry) {
+          const q = Q_MAP[entry.qid];
+          if (!q) return;
+          if (q.type === 'nitpick') nitpickTotal++;
+          entry.indices.forEach(function (idx) {
+            const opt = q.options[idx];
+            if (!opt) return;
+            if (opt.w) {
+              Object.keys(opt.w).forEach(function (k) {
+                if (arch[k] !== undefined) arch[k] += opt.w[k];
+              });
+            }
+            if (opt.ax) {
+              Object.keys(opt.ax).forEach(function (k) {
+                if (ax[k] !== undefined) ax[k] += opt.ax[k];
+              });
+            }
+            if (opt.era && eraVotes[opt.era] !== undefined) eraVotes[opt.era]++;
+            if (typeof opt.fat === 'number') fatigue += opt.fat;
+            if (typeof opt.split === 'number') split += opt.split;
+            if (opt.nitpick === 'sharp') nitpickSharp++;
+            if (opt.nitpick === 'boundary') nitpickBoundary++;
+            if (opt.nitpick === 'direct') nitpickDirect++;
+            if (opt.claim && claims[opt.claim] !== undefined) claims[opt.claim]++;
+            if (opt.tag) {
+              if (q.type === 'disgust' || opt.nitpick === 'boundary') {
+                if (extraDisgusts.indexOf(opt.tag) === -1) extraDisgusts.push(opt.tag);
+              } else {
+                if (extraTriggers.indexOf(opt.tag) === -1) extraTriggers.push(opt.tag);
+              }
+            }
+          });
+        });
+
+        const rankedArch = Object.keys(arch)
+          .map(function (k) { return { id: k, score: arch[k] }; })
+          .sort(function (a, b) { return b.score - a.score; });
+
+        const top1 = rankedArch[0];
+        const top2 = rankedArch[1];
+        const margin = top1.score - top2.score;
+
+        const rankedAxes = Object.keys(ax)
+          .map(function (k) { return { id: k, score: ax[k] }; })
+          .sort(function (a, b) { return b.score - a.score; });
+
+        let contradiction = false;
+        let contradictionReason = '';
+        if (claims.wholesome >= 2 && claims.dark >= 2) {
+          contradiction = true;
+          contradictionReason = '态度题多次强调要纯爱安全感，但在场景与文本挑刺里对暗黑/危险张力的火候点评得头头是道——典型“嘴上喊纯爱，身体很诚实”的口嫌体直样本。';
+        } else if (claims.equal >= 2 && claims.dominant >= 2) {
+          contradiction = true;
+          contradictionReason = '一方面强调平等松弛，另一方面在微观权力场景里反复流露出极强的主导欲与博弈胜负心，属于“优雅的隐性掌控者”。';
+        } else if (nitpickSharp >= 3 && claims.wholesome >= 2 && (top1.id === 'abyss' || top1.id === 'crack' || top1.id === 'dom')) {
+          contradiction = true;
+          contradictionReason = '自我陈述偏向温和保守，但“老饕显微镜”抓到你对高张力/破防桥段的火候挑剔到了极致，内行身份已彻底暴露。';
+        }
+
+        let dominantEra = 'mid';
+        if (eraVotes.retro >= eraVotes.mid && eraVotes.retro >= eraVotes.new) dominantEra = 'retro';
+        else if (eraVotes.new > eraVotes.retro && eraVotes.new >= eraVotes.mid) dominantEra = 'new';
+
+        let eraMismatch = false;
+        if (dominantEra === 'new' && (top1.id === 'retro' || top1.id === 'gaze')) eraMismatch = true;
+        if (dominantEra === 'retro' && (top1.id === 'chaos' || top1.id === 'abyss')) eraMismatch = true;
+
+        const answered = history.length;
+        let conf = 12;
+        if (answered > 0) {
+          const base = Math.min(55, answered * 2.4);
+          const sepBonus = Math.min(34, margin * 5.2);
+          const penalty = (contradiction ? 14 : 0) + (eraMismatch ? 8 : 0);
+          conf = Math.max(15, Math.min(98, Math.round(base + sepBonus - penalty)));
+        }
+
+        fatigue = Math.max(12, Math.min(96, fatigue));
+
+        return {
+          arch, rankedArch, top1, top2, margin,
+          ax, rankedAxes,
+          eraVotes, dominantEra, eraMismatch,
+          fatigue, split,
+          nitpickSharp, nitpickBoundary, nitpickDirect, nitpickTotal,
+          contradiction, contradictionReason,
+          extraTriggers, extraDisgusts,
+          conf, answered
+        };
+      }
+
+      function pickDeepModules(sc) {
+        const scores = {
+          M3: sc.ax.power * 1.25 + (sc.top1.id === 'dom' || sc.top1.id === 'sub' || sc.top1.id === 'rival' ? 4 : 0),
+          M4: (sc.ax.contrast + sc.ax.taste * 0.8) + (sc.nitpickSharp >= 2 ? 3 : 0),
+          M5: sc.ax.distance * 1.2 + (sc.fatigue >= 58 ? 4 : 0) + (Math.abs(sc.split) >= 3 ? 3 : 0)
+        };
+        const ordered = ['M3', 'M4', 'M5'].sort(function (a, b) { return scores[b] - scores[a]; });
+        return ordered.slice(0, 2);
+      }
+
+      function advanceAfterAnswer() {
+        const answered = state.history.length;
+        const sc = computeScores(state.history);
+        const top3Sum = sc.rankedArch[0].score + sc.rankedArch[1].score + sc.rankedArch[2].score;
+        const dominanceRatio = top3Sum > 0 ? sc.top1.score / top3Sum : 0;
+
+        if (state.mode === 'adaptive') {
+          // Checkpoint 1 (Q18): Strict early-stop ONLY for unmistakably extreme textbook archetypes
+          if (answered === 18 && !state.earlyStopOffered) {
+            const isExtremeObvious = (
+              sc.top1.score >= 25 &&
+              sc.margin >= 11 &&
+              dominanceRatio >= 0.51 &&
+              !sc.contradiction &&
+              !sc.eraMismatch
+            );
+            if (isExtremeObvious) {
+              state.earlyStopOffered = true;
+              showCheckpoint(sc);
+              return;
+            }
+          }
+
+          // Queue 1st deep module after Q18 (~30-32 questions total)
+          if (answered >= 18 && !state.deepMod1Queued) {
+            state.deepMod1Queued = true;
+            state.chosenDeepMods = pickDeepModules(sc);
+            state.queue = state.queue.concat(idsByModule(state.chosenDeepMods[0]));
+          }
+
+          // Checkpoint 2 (after 1st deep module, ~30-32Q): stop if clearly converged, else queue 2nd deep module
+          if (state.deepMod1Queued && !state.deepMod2Queued && answered >= state.queue.length) {
+            const convergedMid = (
+              sc.margin >= 10 &&
+              dominanceRatio >= 0.45 &&
+              !sc.contradiction &&
+              !sc.eraMismatch &&
+              !state.earlyStopDeclined
+            );
+            if (!convergedMid) {
+              state.deepMod2Queued = true;
+              state.queue = state.queue.concat(idsByModule(state.chosenDeepMods[1]));
+            }
+          }
+
+          // Checkpoint 3 (after 2nd deep module, ~42-46Q): trigger M6 for close/contradictory/chaos/mismatch users
+          if (state.deepMod2Queued && !state.m6Queued && answered >= state.queue.length) {
+            const needsM6 = (
+              sc.margin <= 6 ||
+              dominanceRatio < 0.41 ||
+              sc.contradiction ||
+              sc.eraMismatch ||
+              sc.top1.id === 'chaos' ||
+              state.earlyStopDeclined
+            );
+            if (needsM6) {
+              state.m6Queued = true;
+              if ((sc.contradiction && sc.eraMismatch) || (sc.top1.id === 'chaos' && sc.margin <= 4) || state.earlyStopDeclined) {
+                ['M3', 'M4', 'M5'].forEach(function (m) {
+                  const mIds = idsByModule(m);
+                  if (state.queue.indexOf(mIds[0]) === -1) {
+                    state.queue = state.queue.concat(mIds);
+                  }
+                });
+              }
+              state.queue = state.queue.concat(idsByModule('M6'));
+            }
+          }
+        }
+
+        if (state.history.length < state.queue.length) {
+          renderQuestion();
+        } else {
+          renderResult();
+        }
+      }
+
+      // ============================================================
+      // 4. DOM REFERENCES & THEME SWITCHING
+      // ============================================================
+      const el = {
+        topProgressRail: document.getElementById('topProgressRail'),
+        viewLanding: document.getElementById('viewLanding'),
+        viewQuiz: document.getElementById('viewQuiz'),
+        viewCheckpoint: document.getElementById('viewCheckpoint'),
+        viewResult: document.getElementById('viewResult'),
+        btnThemeToggle: document.getElementById('btnThemeToggle'),
+        btnTopReset: document.getElementById('btnTopReset'),
+        btnOpenCodex: document.getElementById('btnOpenCodex'),
+        btnCloseCodex: document.getElementById('btnCloseCodex'),
+        modalCodex: document.getElementById('modalCodex'),
+        codexList: document.getElementById('codexList'),
+        btnStartAdaptive: document.getElementById('btnStartAdaptive'),
+        btnStartFull: document.getElementById('btnStartFull'),
+        qModuleBadge: document.getElementById('qModuleBadge'),
+        qTypeBadge: document.getElementById('qTypeBadge'),
+        qCountLabel: document.getElementById('qCountLabel'),
+        qPathLabel: document.getElementById('qPathLabel'),
+        qConfChip: document.getElementById('qConfChip'),
+        qTitle: document.getElementById('qTitle'),
+        qExcerpt: document.getElementById('qExcerpt'),
+        qHint: document.getElementById('qHint'),
+        qOptions: document.getElementById('qOptions'),
+        btnPrev: document.getElementById('btnPrev'),
+        btnConfirmMulti: document.getElementById('btnConfirmMulti'),
+        cpTitle: document.getElementById('cpTitle'),
+        cpDesc: document.getElementById('cpDesc'),
+        btnAcceptStop: document.getElementById('btnAcceptStop'),
+        btnOverrideContinue: document.getElementById('btnOverrideContinue'),
+        resSpeedBadge: document.getElementById('resSpeedBadge'),
+        resAgeBadge: document.getElementById('resAgeBadge'),
+        resTierBadge: document.getElementById('resTierBadge'),
+        resTitle: document.getElementById('resTitle'),
+        resSubtitle: document.getElementById('resSubtitle'),
+        resQuote: document.getElementById('resQuote'),
+        resAnomalyTitle: document.getElementById('resAnomalyTitle'),
+        resAnomalyText: document.getElementById('resAnomalyText'),
+        resRadar: document.getElementById('resRadar'),
+        resRadarBars: document.getElementById('resRadarBars'),
+        resSecondary: document.getElementById('resSecondary'),
+        resEra: document.getElementById('resEra'),
+        resFatigue: document.getElementById('resFatigue'),
+        resNitpickScore: document.getElementById('resNitpickScore'),
+        resSplit: document.getElementById('resSplit'),
+        resTriggers: document.getElementById('resTriggers'),
+        resDisgusts: document.getElementById('resDisgusts'),
+        btnDownloadCard: document.getElementById('btnDownloadCard'),
+        btnCopyText: document.getElementById('btnCopyText'),
+        btnRetake: document.getElementById('btnRetake'),
+        toast: document.getElementById('toast'),
+        shareCanvas: document.getElementById('shareCanvas')
+      };
+
+      function applyTheme(mode) {
+        document.body.setAttribute('data-mode', mode);
+        el.btnThemeToggle.textContent = mode === 'night' ? '日间纸面' : '夜间模式';
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', mode === 'night' ? '#070706' : '#EDEAE0');
+        try { localStorage.setItem('xp_antiphon_mode', mode); } catch (e) {}
+      }
+
+      (function initTheme() {
+        let mode = 'day';
+        try {
+          const saved = localStorage.getItem('xp_antiphon_mode');
+          if (saved === 'night' || saved === 'day') mode = saved;
+        } catch (e) {}
+        applyTheme(mode);
+      })();
+
+      el.btnThemeToggle.addEventListener('click', function () {
+        const cur = document.body.getAttribute('data-mode');
+        applyTheme(cur === 'night' ? 'day' : 'night');
+        if (!el.viewResult.classList.contains('hidden') && state.lastResult) {
+          el.resRadar.innerHTML = renderRadarSVG(state.lastResult.radarVals);
+        }
+      });
+
+      function showView(name) {
+        el.viewLanding.classList.toggle('hidden', name !== 'landing');
+        el.viewQuiz.classList.toggle('hidden', name !== 'quiz');
+        el.viewCheckpoint.classList.toggle('hidden', name !== 'checkpoint');
+        el.viewResult.classList.toggle('hidden', name !== 'result');
+        el.btnTopReset.classList.toggle('hidden', name === 'landing');
+        if (name === 'landing') {
+          el.topProgressRail.style.width = '0%';
+        } else if (name === 'result') {
+          el.topProgressRail.style.width = '100%';
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.toast.classList.remove('show');
+        }, 2400);
+      }
+
+      // ============================================================
+      // 5. RENDER QUESTION & CHECKPOINT
+      // ============================================================
+      function renderQuestion() {
+        showView('quiz');
+        const idx = state.history.length;
+        const qid = state.queue[idx];
+        const q = Q_MAP[qid];
+        const sc = computeScores(state.history);
+        state.multiSelection = [];
+
+        const modInfo = MODULE_META[q.mod] || { name: q.mod };
+        el.qModuleBadge.textContent = modInfo.name;
+
+        const typeMap = {
+          single: { label: '直觉单选', cls: 'tag-chip' },
+          nitpick: { label: '文本挑刺测谎', cls: 'tag-chip signal' },
+          disgust: { label: '布尔迪厄排雷', cls: 'tag-chip warn' },
+          multi: { label: '标签池（限2项）', cls: 'tag-chip' },
+          duel: { label: '极限二选一', cls: 'tag-chip duel' }
+        };
+        const t = typeMap[q.type] || typeMap.single;
+        el.qTypeBadge.textContent = t.label;
+        el.qTypeBadge.className = t.cls;
+
+        const qNumStr = (idx + 1) < 10 ? '0' + (idx + 1) : String(idx + 1);
+        el.qCountLabel.textContent = 'Q ' + qNumStr;
+
+        if (state.mode === 'full') {
+          el.qPathLabel.textContent = 'FULL PROTOCOL // ' + (idx + 1) + ' OF 70';
+          el.topProgressRail.style.width = Math.round(((idx + 1) / 70) * 100) + '%';
+        } else {
+          el.qPathLabel.textContent = state.m6Queued
+            ? 'OVERLOAD // 预计 ' + state.queue.length + ' 题'
+            : (state.deepMod2Queued ? 'DEEP INTERVIEW II // 二阶深访' : (state.deepMod1Queued ? 'DEEP INTERVIEW I // 一阶深访' : 'PROBE // 18题探针初筛'));
+          const estTotal = Math.max(state.queue.length, 18);
+          el.topProgressRail.style.width = Math.min(98, Math.round(((idx + 1) / estTotal) * 100)) + '%';
+        }
+
+        el.qConfChip.textContent = '置信度 ' + sc.conf + '%';
+        el.qTitle.textContent = q.title;
+
+        if (q.excerpt) {
+          el.qExcerpt.textContent = q.excerpt;
+          el.qExcerpt.classList.remove('hidden');
+        } else {
+          el.qExcerpt.classList.add('hidden');
+        }
+
+        if (q.hint) {
+          el.qHint.textContent = q.hint;
+          el.qHint.classList.remove('hidden');
+        } else {
+          el.qHint.classList.add('hidden');
+        }
+
+        el.btnPrev.disabled = idx === 0;
+        el.btnConfirmMulti.classList.toggle('hidden', q.type !== 'multi');
+        el.btnConfirmMulti.disabled = true;
+
+        const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
+        el.qOptions.innerHTML = '';
+
+        q.options.forEach(function (opt, oIdx) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'opt-btn';
+          btn.innerHTML =
+            '<span class="opt-key">' + (letters[oIdx] || (oIdx + 1)) + '.</span>' +
+            '<span>' + escapeHtml(opt.text) + '</span>';
+
+          btn.addEventListener('click', function () {
+            if (q.type === 'multi') {
+              const maxSel = q.maxSelect || 2;
+              const pos = state.multiSelection.indexOf(oIdx);
+              if (pos !== -1) {
+                state.multiSelection.splice(pos, 1);
+                btn.classList.remove('selected');
+              } else {
+                if (state.multiSelection.length >= maxSel) {
+                  showToast('最多选择 ' + maxSel + ' 项，请先取消一项再改选');
+                  return;
+                }
+                state.multiSelection.push(oIdx);
+                btn.classList.add('selected');
+              }
+              el.btnConfirmMulti.disabled = state.multiSelection.length === 0;
+              el.btnConfirmMulti.textContent = '确认选择 (' + state.multiSelection.length + '/' + maxSel + ') →';
+            } else {
+              state.history.push({ qid: q.id, indices: [oIdx] });
+              advanceAfterAnswer();
+            }
+          });
+
+          el.qOptions.appendChild(btn);
+        });
+      }
+
+      function showCheckpoint(sc) {
+        showView('checkpoint');
+        const topName = ARCHETYPES[sc.top1.id].name;
+        el.cpTitle.textContent = '第 18 题触发早停：显性典型样本';
+        el.cpDesc.textContent =
+          '你的代际先验与核心结构高度自洽，系统已以 ' + sc.conf + '% 置信度锁定你为「' + topName + '」方向，无需再消耗经费做完剩余 52 题。你可以直接认领“18 题秒判”归档卡，或者不服继续深挖。';
+      }
+
+      // ============================================================
+      // 6. RESULT CALCULATION, SVG RADAR & CANVAS SHARE CARD
+      // ============================================================
+      function buildResultSummary(sc) {
+        const primary = ARCHETYPES[sc.top1.id];
+        const secondary = ARCHETYPES[sc.top2.id];
+        const n = sc.answered;
+
+        let speedBadge = '';
+        let tierBadge = '';
+        if (n <= 20) {
+          speedBadge = n + ' 题秒判结案';
+          tierBadge = '极端显性样本';
+        } else if (n <= 34) {
+          speedBadge = n + ' 题精准锁定';
+          tierBadge = '清晰结构样本';
+        } else if (n <= 50) {
+          speedBadge = n + ' 题田野深挖';
+          tierBadge = '复合结构样本';
+        } else {
+          speedBadge = n + ' 题审讯过载';
+          tierBadge = '高复杂性稀有样本';
+        }
+
+        const eraLabels = {
+          retro: { name: '2010–2015 复古黄金世代', baseAge: 29 },
+          mid: { name: '2016–2020 强张力过渡世代', baseAge: 25 },
+          new: { name: '2021+ 新世代直球/解构冲浪派', baseAge: 21 }
+        };
+        const eraObj = eraLabels[sc.dominantEra];
+        const mentalAge = Math.max(18, Math.min(45, Math.round(eraObj.baseAge + (sc.fatigue - 45) * 0.22)));
+        const ageBadge = 'XP 心理年龄 ' + mentalAge + ' 岁';
+
+        const fatigueDesc =
+          sc.fatigue >= 68 ? '高疲惫 (' + sc.fatigue + '%) · 急需低耗能兜底' :
+          (sc.fatigue >= 45 ? '中度工龄 (' + sc.fatigue + '%) · 劳逸平衡' :
+            '高能量探索期 (' + sc.fatigue + '%) · 还能经得起折腾');
+
+        const splitDesc =
+          sc.split >= 4 ? '极高（纸面重口/理想，现实极度理智）' :
+          (sc.split >= 1 ? '中等（虚构滤镜略高于现实尺度）' :
+            '较低（纸面审美与现实心动高度同步）');
+
+        const nitpickRatio = sc.nitpickTotal > 0
+          ? Math.round((sc.nitpickSharp / sc.nitpickTotal) * 100)
+          : 0;
+        const nitpickDesc =
+          nitpickRatio >= 60 ? '老饕级显微镜 (' + sc.nitpickSharp + '/' + sc.nitpickTotal + ' 精准挑刺)' :
+          (nitpickRatio >= 30 ? '敏锐品鉴家 (' + sc.nitpickSharp + '/' + sc.nitpickTotal + ' 挑刺命中)' :
+            '佛系直觉派（不爱纠结火候，对味就行）');
+
+        let anomalyTitle = 'MICRO-CRITIQUE // 文本挑刺测谎记录';
+        let anomalyText = '';
+        if (sc.contradiction) {
+          anomalyTitle = 'LIE-DETECTOR // 捕获“口嫌体直”异常';
+          anomalyText = sc.contradictionReason;
+        } else if (sc.eraMismatch) {
+          anomalyTitle = 'COHORT ANOMALY // 发现“代际错位”样本';
+          anomalyText = '你的冲浪语境属于「' + eraObj.name + '」，但核心 XP 却跨代际落在了「' + primary.name + '」——这种跨时代审美味道在群里通常非常稀缺。';
+        } else if (nitpickRatio >= 60) {
+          anomalyText = '你在文本挑刺环节展现了极高的感知颗粒度：路人一眼扫过的台词，你立刻能指出火候、称呼或节奏的破绽——说明你在「' + primary.short + '」赛道已是资深老饕。';
+        } else if (n <= 20) {
+          anomalyText = '你在前 18 题毫无伪装、高度自洽，代际惯习与底层 XP 严丝合缝，是社会学田野调查最省经费的显性典型样本。';
+        } else {
+          anomalyText = '你的自我陈述与细节直觉整体一致，在「' + primary.short + '」之外还叠了「' + secondary.short + '」的复合风味，既有明确开关也有清晰雷区。';
+        }
+
+        const rawRadar = {
+          dominance: sc.arch.dom * 1.2 + sc.arch.rival * 0.75 + sc.ax.power * 0.45,
+          submission: sc.arch.sub * 1.25 + sc.arch.symbio * 0.45 + sc.ax.power * 0.3,
+          contrast: sc.arch.crack + sc.arch.uniform + sc.arch.abyss * 0.9 + sc.ax.contrast * 0.5,
+          distance: sc.arch.gaze * 1.25 + sc.arch.retro * 0.7 + sc.ax.distance * 0.4,
+          security: sc.arch.harbor * 1.25 + sc.arch.symbio * 0.65 + (sc.fatigue >= 55 ? 4 : 0),
+          critique: sc.arch.detail * 1.15 + sc.arch.chaos * 0.85 + sc.nitpickSharp * 2.4 + sc.ax.taste * 0.45
+        };
+        const maxRadar = Math.max(
+          10,
+          rawRadar.dominance, rawRadar.submission, rawRadar.contrast,
+          rawRadar.distance, rawRadar.security, rawRadar.critique
+        );
+        const radarVals = [
+          { key: 'dominance', label: '掌控博弈', val: Math.max(18, Math.min(98, Math.round((rawRadar.dominance / maxRadar) * 95))) },
+          { key: 'contrast', label: '前后台反差', val: Math.max(18, Math.min(98, Math.round((rawRadar.contrast / maxRadar) * 95))) },
+          { key: 'critique', label: '细节挑剔', val: Math.max(18, Math.min(98, Math.round((rawRadar.critique / maxRadar) * 95))) },
+          { key: 'distance', label: '距离留白', val: Math.max(18, Math.min(98, Math.round((rawRadar.distance / maxRadar) * 95))) },
+          { key: 'security', label: '情绪兜底', val: Math.max(18, Math.min(98, Math.round((rawRadar.security / maxRadar) * 95))) },
+          { key: 'submission', label: '秩序托付', val: Math.max(18, Math.min(98, Math.round((rawRadar.submission / maxRadar) * 95))) }
+        ];
+
+        const triggers = primary.triggers.concat(sc.extraTriggers).slice(0, 5);
+        const disgusts = primary.disgusts.concat(sc.extraDisgusts).slice(0, 5);
+
+        return {
+          primary, secondary, n, speedBadge, tierBadge, ageBadge, mentalAge,
+          eraName: eraObj.name, fatigueDesc, splitDesc, nitpickDesc,
+          anomalyTitle, anomalyText, radarVals, triggers, disgusts, conf: sc.conf
+        };
+      }
+
+      function renderRadarSVG(vals) {
+        const isNight = document.body.getAttribute('data-mode') === 'night';
+        const gridStroke = isNight ? '#3A342C' : '#C4BBA6';
+        const inkColor = isNight ? '#F2EDE3' : '#15140F';
+        const mutedColor = isNight ? '#9A9184' : '#726C5E';
+        const sealColor = isNight ? '#D2764F' : '#9C3A24';
+        const fillPoly = isNight ? 'rgba(210,118,79,0.24)' : 'rgba(156,58,36,0.18)';
+
+        const cx = 160, cy = 136, r = 82;
+        const count = vals.length;
+
+        function ptAt(i, radius) {
+          const angle = -Math.PI / 2 + (i * 2 * Math.PI) / count;
+          return {
+            x: cx + Math.cos(angle) * radius,
+            y: cy + Math.sin(angle) * radius,
+            cos: Math.cos(angle),
+            sin: Math.sin(angle)
+          };
+        }
+
+        function ringStr(scale) {
+          return vals.map(function (_, i) {
+            const p = ptAt(i, r * scale);
+            return p.x.toFixed(1) + ',' + p.y.toFixed(1);
+          }).join(' ');
+        }
+
+        const dataPoly = vals.map(function (item, i) {
+          const p = ptAt(i, r * (item.val / 100));
+          return p.x.toFixed(1) + ',' + p.y.toFixed(1);
+        }).join(' ');
+
+        let svg = '<svg viewBox="0 0 320 272" width="320" height="272" style="max-width:100%;height:auto;" aria-label="社会学六维 XP 雷达图">';
+        [0.25, 0.5, 0.75, 1].forEach(function (s, idx) {
+          const dash = idx < 3 ? ' stroke-dasharray="2,2"' : '';
+          svg += '<polygon points="' + ringStr(s) + '" fill="none" stroke="' + gridStroke + '" stroke-width="1"' + dash + ' />';
+        });
+
+        vals.forEach(function (_, i) {
+          const p = ptAt(i, r);
+          svg += '<line x1="' + cx + '" y1="' + cy + '" x2="' + p.x.toFixed(1) + '" y2="' + p.y.toFixed(1) + '" stroke="' + gridStroke + '" stroke-width="1" />';
+        });
+
+        svg += '<polygon points="' + dataPoly + '" fill="' + fillPoly + '" stroke="' + sealColor + '" stroke-width="2" />';
+
+        vals.forEach(function (item, i) {
+          const dp = ptAt(i, r * (item.val / 100));
+          const lp = ptAt(i, r + 24);
+          let anchor = 'middle';
+          if (lp.cos > 0.25) anchor = 'start';
+          else if (lp.cos < -0.25) anchor = 'end';
+          const ly = lp.y + (lp.sin > 0.5 ? 6 : (lp.sin < -0.5 ? -2 : 2));
+
+          svg += '<circle cx="' + dp.x.toFixed(1) + '" cy="' + dp.y.toFixed(1) + '" r="3.4" fill="' + sealColor + '" />';
+          svg += '<text x="' + lp.x.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="' + anchor + '" font-size="11" font-weight="600" fill="' + inkColor + '">' + item.label + '</text>';
+          svg += '<text x="' + lp.x.toFixed(1) + '" y="' + (ly + 13).toFixed(1) + '" text-anchor="' + anchor + '" font-size="10" font-family="monospace" fill="' + mutedColor + '">' + item.val + '%</text>';
+        });
+
+        svg += '</svg>';
+        return svg;
+      }
+
+      function renderResult() {
+        showView('result');
+        const sc = computeScores(state.history);
+        const res = buildResultSummary(sc);
+        state.lastResult = res;
+
+        el.resSpeedBadge.textContent = res.speedBadge;
+        el.resAgeBadge.textContent = res.ageBadge;
+        el.resTierBadge.textContent = res.tierBadge;
+        el.resTitle.textContent = res.primary.name;
+        el.resSubtitle.textContent = res.primary.axisLabel + ' · ' + res.primary.short;
+        el.resQuote.textContent = res.primary.quote;
+
+        el.resAnomalyTitle.textContent = res.anomalyTitle;
+        el.resAnomalyText.textContent = res.anomalyText;
+
+        el.resRadar.innerHTML = renderRadarSVG(res.radarVals);
+        el.resRadarBars.innerHTML = res.radarVals.map(function (item) {
+          return (
+            '<div class="rbar-row">' +
+              '<span class="rbar-label">' + escapeHtml(item.label) + '</span>' +
+              '<div class="rbar-track"><div class="rbar-fill" style="width:' + item.val + '%"></div></div>' +
+              '<span class="rbar-val">' + item.val + '%</span>' +
+            '</div>'
+          );
+        }).join('');
+        el.resSecondary.textContent = res.secondary.name + '（' + res.secondary.short + '）';
+        el.resEra.textContent = res.eraName;
+        el.resFatigue.textContent = res.fatigueDesc;
+        el.resNitpickScore.textContent = res.nitpickDesc;
+        el.resSplit.textContent = res.splitDesc;
+
+        el.resTriggers.innerHTML = res.triggers.map(function (t) {
+          return '<span class="arch-tag">+ ' + escapeHtml(t) + '</span>';
+        }).join('');
+
+        el.resDisgusts.innerHTML = res.disgusts.map(function (d) {
+          return '<span class="arch-tag ban">× ' + escapeHtml(d) + '</span>';
+        }).join('');
+      }
+
+      function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight) {
+        const chars = text.split('');
+        let line = '';
+        let curY = y;
+        for (let i = 0; i < chars.length; i++) {
+          const testLine = line + chars[i];
+          if (ctx.measureText(testLine).width > maxWidth && i > 0) {
+            ctx.fillText(line, x, curY);
+            line = chars[i];
+            curY += lineHeight;
+          } else {
+            line = testLine;
+          }
+        }
+        if (line) {
+          ctx.fillText(line, x, curY);
+          curY += lineHeight;
+        }
+        return curY;
+      }
+
+      function downloadShareCard() {
+        const res = state.lastResult;
+        if (!res) return;
+        const canvas = el.shareCanvas;
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width;
+        const H = canvas.height;
+
+        // Antiphon archival wall & sheet
+        ctx.fillStyle = '#EDEAE0';
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = '#F8F6EF';
+        ctx.fillRect(36, 36, W - 72, H - 72);
+        ctx.strokeStyle = '#DAD3C2';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(36, 36, W - 72, H - 72);
+
+        // Top hard rule & masthead
+        ctx.fillStyle = '#15140F';
+        ctx.fillRect(72, 108, W - 144, 3);
+
+        // Concentric sigil on canvas
+        ctx.strokeStyle = '#9C3A24';
+        ctx.lineWidth = 2;
+        [18, 11, 5].forEach(function (rad, i) {
+          ctx.globalAlpha = [0.35, 0.65, 0.95][i];
+          ctx.beginPath();
+          ctx.arc(92, 74, rad, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#9C3A24';
+        ctx.beginPath();
+        ctx.arc(92, 74, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#726C5E';
+        ctx.font = 'bold 17px monospace';
+        ctx.fillText('ANTIPHON FIELD DOSSIER // XP ARCHIVE', 124, 80);
+
+        // Meta pills (sharp 0 radius)
+        ctx.fillStyle = '#9C3A24';
+        ctx.fillRect(72, 134, 230, 40);
+        ctx.fillStyle = '#F8F6EF';
+        ctx.font = 'bold 20px monospace';
+        ctx.fillText(res.speedBadge, 88, 161);
+
+        ctx.fillStyle = '#15140F';
+        ctx.fillRect(316, 134, 240, 40);
+        ctx.fillStyle = '#F8F6EF';
+        ctx.fillText(res.ageBadge, 332, 161);
+
+        ctx.fillStyle = '#EEEAE0';
+        ctx.fillRect(570, 134, 258, 40);
+        ctx.strokeStyle = '#C4BBA6';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(570, 134, 258, 40);
+        ctx.fillStyle = '#15140F';
+        ctx.font = 'bold 19px sans-serif';
+        ctx.fillText(res.tierBadge, 588, 161);
+
+        // Archetype title (serif)
+        ctx.fillStyle = '#15140F';
+        ctx.font = 'bold 56px Georgia, serif';
+        ctx.fillText(res.primary.name, 72, 252);
+
+        ctx.fillStyle = '#9C3A24';
+        ctx.font = 'bold 21px monospace';
+        ctx.fillText(res.primary.axisLabel + ' · ' + res.primary.short, 72, 294);
+
+        // Quote block with 3px left rule
+        ctx.fillStyle = '#15140F';
+        ctx.fillRect(72, 324, 4, 128);
+        ctx.fillStyle = '#3D3931';
+        ctx.font = '24px Georgia, serif';
+        drawWrappedText(ctx, res.primary.quote, 98, 358, W - 180, 38);
+
+        // Anomaly box
+        ctx.fillStyle = '#EEEAE0';
+        ctx.fillRect(72, 482, W - 144, 166);
+        ctx.fillStyle = '#9C3A24';
+        ctx.fillRect(72, 482, 5, 166);
+        ctx.font = 'bold 18px monospace';
+        ctx.fillText(res.anomalyTitle, 96, 518);
+        ctx.fillStyle = '#15140F';
+        ctx.font = '21px sans-serif';
+        drawWrappedText(ctx, res.anomalyText, 96, 558, W - 190, 33);
+
+        // Hard rule before 6-axis radar chart
+        ctx.fillStyle = '#15140F';
+        ctx.fillRect(72, 672, W - 144, 2);
+        ctx.fillStyle = '#726C5E';
+        ctx.font = 'bold 18px monospace';
+        ctx.fillText('01 // SIX-AXIS SOCIOLOGICAL RADAR', 72, 704);
+
+        // Draw hexagonal radar on the left
+        const rcx = 262, rcy = 842, rRad = 104;
+        const rCount = res.radarVals.length;
+        function rPt(i, rad) {
+          const ang = -Math.PI / 2 + (i * 2 * Math.PI) / rCount;
+          return { x: rcx + Math.cos(ang) * rad, y: rcy + Math.sin(ang) * rad, cos: Math.cos(ang), sin: Math.sin(ang) };
+        }
+        [0.25, 0.5, 0.75, 1].forEach(function (scale) {
+          ctx.beginPath();
+          for (let i = 0; i < rCount; i++) {
+            const p = rPt(i, rRad * scale);
+            if (i === 0) ctx.moveTo(p.x, p.y);
+            else ctx.lineTo(p.x, p.y);
+          }
+          ctx.closePath();
+          ctx.strokeStyle = '#C4BBA6';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        });
+        for (let i = 0; i < rCount; i++) {
+          const p = rPt(i, rRad);
+          ctx.beginPath();
+          ctx.moveTo(rcx, rcy);
+          ctx.lineTo(p.x, p.y);
+          ctx.strokeStyle = '#C4BBA6';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        res.radarVals.forEach(function (item, i) {
+          const p = rPt(i, rRad * (item.val / 100));
+          if (i === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(156, 58, 36, 0.22)';
+        ctx.fill();
+        ctx.strokeStyle = '#9C3A24';
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+
+        res.radarVals.forEach(function (item, i) {
+          const dp = rPt(i, rRad * (item.val / 100));
+          ctx.beginPath();
+          ctx.arc(dp.x, dp.y, 4.2, 0, Math.PI * 2);
+          ctx.fillStyle = '#9C3A24';
+          ctx.fill();
+
+          const lp = rPt(i, rRad + 22);
+          ctx.fillStyle = '#15140F';
+          ctx.font = 'bold 16px sans-serif';
+          ctx.textAlign = lp.cos > 0.25 ? 'left' : (lp.cos < -0.25 ? 'right' : 'center');
+          ctx.fillText(item.label, lp.x, lp.y + (lp.sin > 0.5 ? 10 : 4));
+        });
+        ctx.textAlign = 'left';
+
+        // Numeric readout table on the right of the radar
+        res.radarVals.forEach(function (item, i) {
+          const y = 746 + i * 38;
+          ctx.fillStyle = '#3D3931';
+          ctx.font = 'bold 19px sans-serif';
+          ctx.fillText(item.label, 500, y);
+          ctx.fillStyle = '#DAD3C2';
+          ctx.fillRect(616, y - 12, 130, 8);
+          ctx.fillStyle = '#9C3A24';
+          ctx.fillRect(616, y - 12, Math.round(1.3 * item.val), 8);
+          ctx.fillStyle = '#15140F';
+          ctx.font = 'bold 18px monospace';
+          ctx.fillText(item.val + '%', 760, y);
+        });
+
+        // Meta table
+        ctx.fillStyle = '#15140F';
+        ctx.fillRect(72, 982, W - 144, 2);
+        ctx.fillStyle = '#726C5E';
+        ctx.font = 'bold 18px monospace';
+        ctx.fillText('02 // FIELD SPECIMEN NOTES', 72, 1014);
+
+        ctx.fillStyle = '#15140F';
+        ctx.font = '21px sans-serif';
+        ctx.fillText('副原型倾向：' + res.secondary.name + '（' + res.secondary.short + '）', 72, 1056);
+        ctx.fillText('冲浪世代：' + res.eraName, 72, 1094);
+        ctx.fillText('高敏开关：' + res.triggers.slice(0, 3).join(' / '), 72, 1132);
+        ctx.fillStyle = '#A2673A';
+        ctx.fillText('绝对排雷：' + res.disgusts.slice(0, 3).join(' / '), 72, 1170);
+
+        // Colophon
+        ctx.fillStyle = '#726C5E';
+        ctx.font = '16px monospace';
+        ctx.fillText('XP 田野快速归类系统 · 18–70 ADAPTIVE PROTOCOL', 72, 1218);
+
+        try {
+          const url = canvas.toDataURL('image/png');
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'xp-dossier-' + res.primary.id + '-' + res.n + 'q.png';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showToast('归档风晒图卡已保存为 PNG');
+        } catch (err) {
+          showToast('保存失败，请直接截图当前结果页');
+        }
+      }
+
+      function copyShareText() {
+        const res = state.lastResult;
+        if (!res) return;
+        const txt = [
+          '【XP 田野快速归类报告】',
+          res.speedBadge + ' | ' + res.ageBadge + ' | ' + res.tierBadge,
+          '主原型：' + res.primary.name + '（' + res.primary.short + '）',
+          '副原型：' + res.secondary.name,
+          '冲浪世代：' + res.eraName,
+          '挑刺测谎：' + res.anomalyText,
+          '高敏开关：' + res.triggers.slice(0, 3).join(' / '),
+          '绝对排雷：' + res.disgusts.slice(0, 3).join(' / ')
+        ].join('\n');
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(function () {
+            showToast('战报已复制，可贴至群聊或 X');
+          }).catch(function () {
+            fallbackCopy(txt);
+          });
+        } else {
+          fallbackCopy(txt);
+        }
+      }
+
+      function fallbackCopy(txt) {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('战报已复制，可贴至群聊或 X');
+        } catch (e) {
+          showToast('复制受限，请手动截图结果页');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // ============================================================
+      // 7. CODEX MODAL & EVENT LISTENERS
+      // ============================================================
+      function populateCodex() {
+        el.codexList.innerHTML = Object.keys(ARCHETYPES).map(function (k, idx) {
+          const a = ARCHETYPES[k];
+          const num = (idx + 1) < 10 ? '0' + (idx + 1) : String(idx + 1);
+          return (
+            '<div class="codex-row">' +
+              '<strong>' + num + '. ' + escapeHtml(a.name) + '（' + escapeHtml(a.short) + '）</strong>' +
+              '<span class="codex-axis">' + escapeHtml(a.axisLabel) + '</span>' +
+              '<p>' + escapeHtml(a.quote) + '</p>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      el.btnStartAdaptive.addEventListener('click', function () {
+        resetState('adaptive');
+        renderQuestion();
+      });
+
+      el.btnStartFull.addEventListener('click', function () {
+        resetState('full');
+        renderQuestion();
+      });
+
+      el.btnConfirmMulti.addEventListener('click', function () {
+        if (state.multiSelection.length === 0) return;
+        const qid = state.queue[state.history.length];
+        state.history.push({ qid: qid, indices: state.multiSelection.slice() });
+        advanceAfterAnswer();
+      });
+
+      el.btnPrev.addEventListener('click', function () {
+        if (state.history.length === 0) return;
+        state.history.pop();
+        renderQuestion();
+      });
+
+      el.btnAcceptStop.addEventListener('click', function () {
+        renderResult();
+      });
+
+      el.btnOverrideContinue.addEventListener('click', function () {
+        state.earlyStopDeclined = true;
+        advanceAfterAnswer();
+      });
+
+      el.btnDownloadCard.addEventListener('click', downloadShareCard);
+      el.btnCopyText.addEventListener('click', copyShareText);
+
+      function handleReset() {
+        showView('landing');
+      }
+
+      el.btnRetake.addEventListener('click', handleReset);
+      el.btnTopReset.addEventListener('click', handleReset);
+
+      el.btnOpenCodex.addEventListener('click', function () {
+        el.modalCodex.classList.remove('hidden');
+      });
+
+      el.btnCloseCodex.addEventListener('click', function () {
+        el.modalCodex.classList.add('hidden');
+      });
+
+      el.modalCodex.addEventListener('click', function (e) {
+        if (e.target === el.modalCodex) {
+          el.modalCodex.classList.add('hidden');
+        }
+      });
+
+      populateCodex();
+      showView('landing');
+    })();
+  </script>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "c05ae635a5c446fc92bdfe525f5c82e0"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
